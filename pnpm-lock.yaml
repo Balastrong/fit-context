@@ -8,7 +8,7 @@ importers:
 
   .: {}
 
-  packages/fit-context:
+  packages/cli:
     dependencies:
       commander:
         specifier: ^15.0.0
@@ -70,7 +70,7 @@ importers:
         version: 19.2.8(react@19.2.8)
       fit-context:
         specifier: workspace:^
-        version: link:../fit-context
+        version: link:../cli
       sonner:
         specifier: ^2.0.7
         version: 2.0.7(react-dom@19.2.8(react@19.2.8))(react@19.2.8)

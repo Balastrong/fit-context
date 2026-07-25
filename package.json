@@ -9,7 +9,7 @@
     "dev:web": "pnpm --filter @fit-context/web dev",
     "dev:cli": "pnpm --filter fit-context dev",
     "pack:cli": "pnpm --filter fit-context pack",
-    "link:cli": "pnpm --filter fit-context build && pnpm --dir packages/fit-context add -g .",
+    "link:cli": "pnpm --filter fit-context build && pnpm --dir packages/cli add -g .",
     "start": "pnpm --filter @fit-context/web start",
     "start:cli": "pnpm --filter fit-context start",
     "test": "pnpm --filter fit-context build && pnpm -r test"

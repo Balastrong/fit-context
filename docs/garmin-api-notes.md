@@ -13,8 +13,8 @@ The project currently uses Garmin Connect's native/mobile API with a DI OAuth be
 - API host: `https://connectapi.garmin.com`
 - Token host: `https://diauth.garmin.com`
 - Saved token fields: `di_token`, `di_refresh_token`, and `di_client_id`
-- Implementation: [`packages/fit-context/src/sources/garmin/garmin-source.ts`](../packages/fit-context/src/sources/garmin/garmin-source.ts)
-- Authentication: [`packages/fit-context/src/sources/garmin/auth.ts`](../packages/fit-context/src/sources/garmin/auth.ts)
+- Implementation: [`packages/cli/src/sources/garmin/garmin-source.ts`](../packages/cli/src/sources/garmin/garmin-source.ts)
+- Authentication: [`packages/cli/src/sources/garmin/auth.ts`](../packages/cli/src/sources/garmin/auth.ts)
 
 The Garmin Connect website uses paths such as:
 

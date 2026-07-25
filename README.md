@@ -122,7 +122,7 @@ This uses the same token file as the CLI. You can pass a different token-file
 path or a custom `GarminTokenStore` to `new GarminSource(...)`.
 
 To integrate another provider, implement the exported `RunSource` interface.
-The CLI registry is currently configured in `packages/fit-context/src/cli.ts`.
+The CLI registry is currently configured in `packages/cli/src/cli.ts`.
 
 ## Configuration
 
@@ -140,7 +140,7 @@ sessions.
 
 This repository is a pnpm workspace:
 
-- `packages/fit-context` contains the publishable npm library and CLI.
+- `packages/cli` contains the publishable npm library and CLI.
 - `packages/web` contains the private TanStack Start application.
 
 Common commands:
@@ -160,8 +160,8 @@ Tests use synthetic activity records and do not contact Garmin.
 ## Architecture
 
 - Shared domain types, formatting, authentication, and Garmin normalization live
-  in `packages/fit-context/src`.
-- The CLI is emitted as `packages/fit-context/dist/cli.js` and published as the
+  in `packages/cli/src`.
+- The CLI is emitted as `packages/cli/dist/cli.js` and published as the
   `fit-context` executable.
 - The web app consumes the library through pnpm's `workspace:^` protocol.
 - TanStack Start provides the React UI and API routes; Nitro produces the server
