@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { App } from "../App.tsx";
 import type { RunSearch } from "../services/run-types.ts";
 
-const VIEWS = ["recent", "latest", "bulk", "report"] as const;
+const VIEWS = ["recent", "latest", "bulk", "health", "report"] as const;
 
 export const Route = createFileRoute("/")({
   validateSearch: (search: Record<string, unknown>): RunSearch => {
@@ -15,6 +15,13 @@ export const Route = createFileRoute("/")({
       return typeof id === "string" && id.length > 0
         ? { view: "report", id }
         : {};
+    }
+    if (view === "health") {
+      const days = Number(search.days ?? 7);
+      return {
+        view,
+        days: Number.isInteger(days) && days >= 1 && days <= 90 ? days : 7,
+      };
     }
     return { view };
   },

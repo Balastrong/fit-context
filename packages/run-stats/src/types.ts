@@ -124,3 +124,30 @@ export interface HeartRateZone {
   seconds: number;
   lowerBoundaryBpm?: number;
 }
+
+export interface DailyHealth {
+  date: string;
+  heartRate?: {
+    restingBpm?: number;
+    minimumBpm?: number;
+    maximumBpm?: number;
+    averageBpm?: number;
+    sampleCount?: number;
+  };
+  hrv?: {
+    overnightAverageMs?: number;
+    fiveMinuteHighMs?: number;
+    weeklyAverageMs?: number;
+    status?: string;
+  };
+  sleep?: {
+    totalSeconds?: number;
+    deepSeconds?: number;
+    lightSeconds?: number;
+    remSeconds?: number;
+    awakeSeconds?: number;
+    score?: number;
+    start?: string;
+    end?: string;
+  };
+}

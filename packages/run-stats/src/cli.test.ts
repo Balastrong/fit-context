@@ -13,4 +13,5 @@ test("prints help and exits successfully when no command is provided", () => {
   assert.equal(result.stderr, "");
   assert.match(result.stdout, /^Usage: run-stats \[options\] \[command\]/);
   assert.match(result.stdout, /bulk \[count\]/);
+  assert.match(result.stdout, /health \[options\] \[days\]/);
 });

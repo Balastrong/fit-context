@@ -1,25 +1,30 @@
-import type { RunReference, RunReport } from "run-stats";
+import type { DailyHealth, RunReference, RunReport } from "run-stats";
 
 export type Selection =
   | { kind: "recent" }
   | { kind: "latest" }
   | { kind: "bulk" }
+  | { kind: "health"; days: number }
   | { kind: "report"; id: string };
 
 export type RunResult =
   | { kind: "recent"; runs: RunReference[] }
   | { kind: "report"; report: RunReport }
+  | { kind: "health"; health: DailyHealth[] }
   | { kind: "json"; data: unknown };
 
 /** Shape of the `/` route's query params, used to drive `Selection` from the URL. */
 export type RunSearch = {
   view?: Selection["kind"];
   id?: string;
+  days?: number;
 };
 
 export function selectionToSearch(selection: Selection | null): RunSearch {
   if (selection === null) return {};
   if (selection.kind === "report") return { view: "report", id: selection.id };
+  if (selection.kind === "health")
+    return { view: "health", days: selection.days };
   return { view: selection.kind };
 }
 
@@ -31,6 +36,16 @@ export function searchToSelection(search: RunSearch): Selection | null {
       return { kind: "latest" };
     case "bulk":
       return { kind: "bulk" };
+    case "health":
+      return {
+        kind: "health",
+        days:
+          Number.isInteger(search.days) &&
+          (search.days ?? 0) >= 1 &&
+          (search.days ?? 0) <= 90
+            ? search.days!
+            : 7,
+      };
     case "report":
       return search.id ? { kind: "report", id: search.id } : null;
     default:

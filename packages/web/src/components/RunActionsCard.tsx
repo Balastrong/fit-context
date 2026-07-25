@@ -1,5 +1,12 @@
 import { useState } from "react";
-import { Layers, Loader2, LogOut, Search, Timer, Zap } from "lucide-react";
+import {
+  HeartPulse,
+  Layers,
+  LogOut,
+  Search,
+  Timer,
+  Zap,
+} from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,6 +31,9 @@ export function RunActionsCard({
   onLogout: () => void;
 }) {
   const [activityId, setActivityId] = useState("");
+  const [healthDays, setHealthDays] = useState(
+    selection?.kind === "health" ? String(selection.days) : "7",
+  );
 
   return (
     <Card className="shadow-sm">
@@ -48,7 +58,7 @@ export function RunActionsCard({
         </div>
       </CardHeader>
       <CardContent className="grid gap-5">
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="grid gap-2 sm:grid-cols-2">
           <RunAction
             active={selection?.kind === "recent"}
             disabled={fetching}
@@ -73,6 +83,36 @@ export function RunActionsCard({
             description="Summaries batch"
             onClick={() => onSelect({ kind: "bulk" })}
           />
+          <div className="flex gap-2">
+            <RunAction
+              active={selection?.kind === "health"}
+              disabled={
+                fetching ||
+                !Number.isInteger(Number(healthDays)) ||
+                Number(healthDays) < 1 ||
+                Number(healthDays) > 90
+              }
+              className="flex-1"
+              icon={<HeartPulse className="size-4 text-primary" />}
+              title="Health"
+              description="Heart rate, HRV & sleep"
+              onClick={() =>
+                onSelect({ kind: "health", days: Number(healthDays) })
+              }
+            />
+            <div className="grid w-20 content-center gap-1">
+              <Label htmlFor="health-days" className="text-xs">
+                Days
+              </Label>
+              <Input
+                id="health-days"
+                inputMode="numeric"
+                value={healthDays}
+                onChange={(event) => setHealthDays(event.target.value)}
+                aria-label="Health history days"
+              />
+            </div>
+          </div>
         </div>
         <Separator />
         <div className="flex items-end gap-2">
@@ -106,6 +146,7 @@ function RunAction({
   title,
   description,
   onClick,
+  className,
 }: {
   active: boolean;
   disabled: boolean;
@@ -113,12 +154,13 @@ function RunAction({
   title: string;
   description: string;
   onClick: () => void;
+  className?: string;
 }) {
   return (
     <Button
       variant="outline"
       data-active={active}
-      className="h-auto flex-col items-start gap-1 py-3 data-[active=true]:border-primary data-[active=true]:bg-primary/5"
+      className={`h-auto flex-col items-start gap-1 py-3 data-[active=true]:border-primary data-[active=true]:bg-primary/5 ${className ?? ""}`}
       onClick={onClick}
       disabled={disabled}
     >

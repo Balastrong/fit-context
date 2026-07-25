@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { toMarkdown } from "./format.ts";
+import { toHealthMarkdown, toMarkdown } from "./format.ts";
 import { normalizeGarminRun } from "./sources/garmin/normalize.ts";
 
 describe("Garmin normalization", () => {
@@ -195,5 +195,55 @@ describe("Markdown formatting", () => {
     assert.match(markdown, /## Kilometre splits[\s\S]+## Workout splits/);
     assert.match(markdown, /\| 1 \| 5:00 \| 4:58 \| 145 bpm \| 250 W \| 172 spm \| \+3 m \|/);
     assert.match(markdown, /\| 1 \| recovery \| 0.4 km \| 4:30/);
+  });
+
+  it("formats health history with period averages and daily details", () => {
+    const markdown = toHealthMarkdown([
+      {
+        date: "2026-07-24",
+        heartRate: {
+          restingBpm: 48,
+          minimumBpm: 44,
+          maximumBpm: 142,
+          averageBpm: 60,
+        },
+        hrv: {
+          overnightAverageMs: 52,
+          fiveMinuteHighMs: 78,
+          status: "BALANCED",
+        },
+        sleep: {
+          totalSeconds: 27_000,
+          deepSeconds: 5_400,
+          remSeconds: 7_200,
+          score: 86,
+        },
+      },
+      {
+        date: "2026-07-23",
+        heartRate: { restingBpm: 50 },
+        hrv: { overnightAverageMs: 48, status: "UNBALANCED" },
+        sleep: { totalSeconds: 25_200, score: 80 },
+      },
+    ]);
+
+    assert.match(markdown, /^# Health stats/);
+    assert.match(markdown, /Period: 2026-07-23 to 2026-07-24 \(2 days\)/);
+    assert.match(markdown, /Average resting HR: 49 bpm/);
+    assert.match(markdown, /Average overnight HRV: 50 ms/);
+    assert.match(markdown, /Average sleep: 7h 15m/);
+    assert.match(markdown, /Average sleep score: 83\/100/);
+    assert.match(
+      markdown,
+      /\| 2026-07-24 \| 48 bpm \| 60 bpm \| 44–142 bpm \| 52 ms \| 78 ms \| balanced \| 7h 30m \| 1h 30m \| 2h \| 86\/100 \|/,
+    );
+    assert.match(markdown, /Source: Garmin Connect\n$/);
+  });
+
+  it("formats an empty health history", () => {
+    assert.equal(
+      toHealthMarkdown([]),
+      "# Health stats\n\nNo health data available.\n",
+    );
   });
 });

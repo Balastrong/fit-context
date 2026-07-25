@@ -1,4 +1,4 @@
-import type { RunReference, RunReport } from "run-stats";
+import type { DailyHealth, RunReference, RunReport } from "run-stats";
 
 import { api } from "./api.ts";
 import type { RunResult, Selection } from "./run-types.ts";
@@ -26,5 +26,12 @@ export async function fetchRuns(selection: Selection): Promise<RunResult> {
       };
     case "bulk":
       return { kind: "json", data: await api("/api/runs/bulk?count=50") };
+    case "health":
+      return {
+        kind: "health",
+        health: (await api(
+          `/api/health?days=${selection.days}`,
+        )) as unknown as DailyHealth[],
+      };
   }
 }

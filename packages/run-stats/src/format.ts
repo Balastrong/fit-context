@@ -1,4 +1,4 @@
-import type { RunReport } from "./types.ts";
+import type { DailyHealth, RunReport } from "./types.ts";
 
 export function toMarkdown(report: RunReport): string {
   const run = report.run;
@@ -130,6 +130,60 @@ export function toMarkdown(report: RunReport): string {
   return `${lines.join("\n")}\n`;
 }
 
+export function toHealthMarkdown(health: DailyHealth[]): string {
+  const lines = ["# Health stats", ""];
+  if (health.length === 0) {
+    return `${lines.concat("No health data available.").join("\n")}\n`;
+  }
+
+  const newest = health[0]!.date;
+  const oldest = health.at(-1)!.date;
+  lines.push(
+    `- Period: ${oldest} to ${newest} (${health.length} ${health.length === 1 ? "day" : "days"})`,
+  );
+
+  const averageRestingHeartRate = average(
+    health.map((day) => day.heartRate?.restingBpm),
+  );
+  const averageHrv = average(
+    health.map((day) => day.hrv?.overnightAverageMs),
+  );
+  const averageSleep = average(
+    health.map((day) => day.sleep?.totalSeconds),
+  );
+  const averageSleepScore = average(
+    health.map((day) => day.sleep?.score),
+  );
+  if (averageRestingHeartRate !== undefined) {
+    lines.push(`- Average resting HR: ${averageRestingHeartRate} bpm`);
+  }
+  if (averageHrv !== undefined) {
+    lines.push(`- Average overnight HRV: ${averageHrv} ms`);
+  }
+  if (averageSleep !== undefined) {
+    lines.push(`- Average sleep: ${formatDuration(averageSleep)}`);
+  }
+  if (averageSleepScore !== undefined) {
+    lines.push(`- Average sleep score: ${averageSleepScore}/100`);
+  }
+
+  lines.push(
+    "",
+    "## Daily data",
+    "",
+    "| Date | Resting HR | Avg HR | HR range | Overnight HRV | 5-min high | HRV status | Sleep | Deep | REM | Sleep score |",
+    "|:---|---:|---:|:---:|---:|---:|:---:|---:|---:|---:|---:|",
+  );
+  for (const day of health) {
+    lines.push(
+      `| ${day.date} | ${unit(day.heartRate?.restingBpm, "bpm")} | ${unit(day.heartRate?.averageBpm, "bpm")} | ${range(day.heartRate?.minimumBpm, day.heartRate?.maximumBpm, "bpm")} | ${unit(day.hrv?.overnightAverageMs, "ms")} | ${unit(day.hrv?.fiveMinuteHighMs, "ms")} | ${readableStatus(day.hrv?.status)} | ${duration(day.sleep?.totalSeconds)} | ${duration(day.sleep?.deepSeconds)} | ${duration(day.sleep?.remSeconds)} | ${score(day.sleep?.score)} |`,
+    );
+  }
+
+  lines.push("", "Source: Garmin Connect");
+  return `${lines.join("\n")}\n`;
+}
+
 function elevationRange(minimum: number | undefined, maximum: number | undefined): string {
   return minimum !== undefined && maximum !== undefined
     ? `; ${minimum}–${maximum} m range`
@@ -169,4 +223,47 @@ function lapElevation(gain: number | undefined, loss: number | undefined): strin
 
 function display(value: unknown, fallback = "n/a"): string {
   return value === undefined || value === null ? fallback : String(value);
+}
+
+function average(values: (number | undefined)[]): number | undefined {
+  const available = values.filter(
+    (value): value is number => value !== undefined,
+  );
+  if (available.length === 0) return undefined;
+  return Math.round(
+    available.reduce((total, value) => total + value, 0) / available.length,
+  );
+}
+
+function formatDuration(seconds: number): string {
+  const totalMinutes = Math.round(seconds / 60);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (hours === 0) return `${minutes}m`;
+  return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`;
+}
+
+function duration(value: number | undefined): string {
+  return value === undefined ? "—" : formatDuration(value);
+}
+
+function range(
+  minimum: number | undefined,
+  maximum: number | undefined,
+  suffix: string,
+): string {
+  if (minimum === undefined && maximum === undefined) return "—";
+  if (minimum === undefined) return `${maximum} ${suffix} max`;
+  if (maximum === undefined) return `${minimum} ${suffix} min`;
+  return `${minimum}–${maximum} ${suffix}`;
+}
+
+function score(value: number | undefined): string {
+  return value === undefined ? "—" : `${value}/100`;
+}
+
+function readableStatus(value: string | undefined): string {
+  return value
+    ? value.replaceAll("_", " ").toLowerCase()
+    : "—";
 }

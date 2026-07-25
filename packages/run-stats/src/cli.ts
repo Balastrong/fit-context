@@ -10,6 +10,7 @@ import {
   getMostRecentRun,
   saveGarminTokens,
   toBulkText,
+  toHealthMarkdown,
   toMarkdown,
 } from "./index.ts";
 
@@ -71,6 +72,24 @@ program
   });
 
 program
+  .command("health")
+  .description("Print daily heart rate, HRV, and sleep summaries")
+  .argument("[days]", "number of days", parseHealthDays, 7)
+  .option("--end <date>", "last date to include (YYYY-MM-DD)")
+  .option("--format <format>", "markdown or json", "markdown")
+  .action(async (days: number, options: { end?: string; format: string }) => {
+    validateFormat(options.format);
+    const source = selectedSource();
+    if (!(source instanceof GarminSource)) {
+      throw new Error(`Source '${source.id}' does not support health data`);
+    }
+    const health = await source.dailyHealth(days, options.end);
+    process.stdout.write(options.format === "json"
+      ? `${JSON.stringify(health, null, 2)}\n`
+      : toHealthMarkdown(health));
+  });
+
+program
   .command("show")
   .description("Retrieve and format one run")
   .argument("<activity-id>", "source activity ID")
@@ -104,6 +123,12 @@ function parsePositiveInteger(value: string): number {
   const result = Number.parseInt(value, 10);
   if (!Number.isInteger(result) || result <= 0)
     throw new Error("Limit must be a positive integer");
+  return result;
+}
+
+function parseHealthDays(value: string): number {
+  const result = parsePositiveInteger(value);
+  if (result > 90) throw new Error("Health days must be at most 90");
   return result;
 }
 

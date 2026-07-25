@@ -2,6 +2,7 @@ import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 
 import type {
+  DailyHealth,
   RunReference,
   RunReport,
   RunSource,
@@ -83,6 +84,39 @@ export class GarminSource implements RunSource {
       client.getOptional<GarminWeather>(`/activity-service/activity/${id}/weather`),
     ]);
     return normalizeGarminRun(activity, splits, details, heartRateZones, weather);
+  }
+
+  async dailyHealth(days: number, endDate = localDate(new Date())): Promise<DailyHealth[]> {
+    if (!Number.isInteger(days) || days < 1 || days > 90) {
+      throw new Error("Health days must be an integer between 1 and 90");
+    }
+    if (!isCalendarDate(endDate)) {
+      throw new Error("Health end date must use YYYY-MM-DD");
+    }
+
+    const client = await this.#connect();
+    const profile = await client.get<Record<string, unknown>>(
+      "/userprofile-service/socialProfile",
+    );
+    const displayName = textValue(profile, "displayName");
+    if (!displayName) {
+      throw new Error("Garmin profile does not have a display name");
+    }
+
+    const dates = previousDates(days, endDate);
+    return mapWithConcurrency(dates, 3, async (date) => {
+      const encodedName = encodeURIComponent(displayName);
+      const [heartRate, hrv, sleep] = await Promise.all([
+        client.getOptional<Record<string, unknown>>(
+          `/wellness-service/wellness/dailyHeartRate/${encodedName}?date=${date}`,
+        ),
+        client.getOptional<Record<string, unknown>>(`/hrv-service/hrv/${date}`),
+        client.getOptional<Record<string, unknown>>(
+          `/wellness-service/wellness/dailySleepData/${encodedName}?date=${date}&nonSleepBufferMinutes=60`,
+        ),
+      ]);
+      return normalizeDailyHealth(date, heartRate, hrv, sleep);
+    });
   }
 
   async #connect(): Promise<GarminApiClient> {
@@ -301,4 +335,156 @@ function jwtClientId(token: string): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+function normalizeDailyHealth(
+  date: string,
+  heartRateRaw: Record<string, unknown> | undefined,
+  hrvRaw: Record<string, unknown> | undefined,
+  sleepRaw: Record<string, unknown> | undefined,
+): DailyHealth {
+  const heartRateValues = Array.isArray(heartRateRaw?.heartRateValues)
+    ? heartRateRaw.heartRateValues.flatMap((sample) => {
+        if (!Array.isArray(sample)) return [];
+        const value = sample[1];
+        return typeof value === "number" && Number.isFinite(value) && value > 0
+          ? [value]
+          : [];
+      })
+    : [];
+  const averageHeartRate =
+    heartRateValues.length > 0
+      ? Math.round(
+          heartRateValues.reduce((total, value) => total + value, 0) /
+            heartRateValues.length,
+        )
+      : undefined;
+  const heartRate = compact({
+    restingBpm: roundedValue(heartRateRaw ?? {}, "restingHeartRate"),
+    minimumBpm:
+      roundedValue(heartRateRaw ?? {}, "minHeartRate") ??
+      (heartRateValues.length ? Math.min(...heartRateValues) : undefined),
+    maximumBpm:
+      roundedValue(heartRateRaw ?? {}, "maxHeartRate") ??
+      (heartRateValues.length ? Math.max(...heartRateValues) : undefined),
+    averageBpm:
+      roundedValue(heartRateRaw ?? {}, "averageHeartRate", "avgHeartRate") ??
+      averageHeartRate,
+    sampleCount: heartRateValues.length || undefined,
+  });
+
+  const hrvSummary = objectValue(hrvRaw, "hrvSummary") ?? hrvRaw ?? {};
+  const hrv = compact({
+    overnightAverageMs: roundedValue(
+      hrvSummary,
+      "lastNightAvg",
+      "lastNightAverage",
+      "overnightAvg",
+    ),
+    fiveMinuteHighMs: roundedValue(
+      hrvSummary,
+      "lastNight5MinHigh",
+      "fiveMinuteHigh",
+    ),
+    weeklyAverageMs: roundedValue(hrvSummary, "weeklyAvg", "weeklyAverage"),
+    status: textValue(hrvSummary, "status", "hrvStatus"),
+  });
+
+  const sleepDto = objectValue(sleepRaw, "dailySleepDTO") ?? sleepRaw ?? {};
+  const sleepScores = objectValue(sleepDto, "sleepScores");
+  const overallScore = objectValue(sleepScores, "overall");
+  const sleep = compact({
+    totalSeconds: roundedValue(sleepDto, "sleepTimeSeconds"),
+    deepSeconds: roundedValue(sleepDto, "deepSleepSeconds"),
+    lightSeconds: roundedValue(sleepDto, "lightSleepSeconds"),
+    remSeconds: roundedValue(sleepDto, "remSleepSeconds"),
+    awakeSeconds: roundedValue(sleepDto, "awakeSleepSeconds"),
+    score:
+      roundedValue(overallScore ?? {}, "value") ??
+      roundedValue(sleepDto, "overallSleepScore", "sleepScore"),
+    start: timestampValue(sleepDto, "sleepStartTimestampGMT"),
+    end: timestampValue(sleepDto, "sleepEndTimestampGMT"),
+  });
+
+  return compact({
+    date,
+    heartRate: Object.keys(heartRate).length ? heartRate : undefined,
+    hrv: Object.keys(hrv).length ? hrv : undefined,
+    sleep: Object.keys(sleep).length ? sleep : undefined,
+  });
+}
+
+function objectValue(
+  object: Record<string, unknown> | undefined,
+  key: string,
+): Record<string, unknown> | undefined {
+  const value = object?.[key];
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
+function timestampValue(
+  object: Record<string, unknown>,
+  ...keys: string[]
+): string | undefined {
+  for (const key of keys) {
+    const value = object[key];
+    if (typeof value === "string" && value) return value;
+    if (typeof value === "number" && Number.isFinite(value)) {
+      return new Date(value).toISOString();
+    }
+  }
+  return undefined;
+}
+
+function localDate(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function isCalendarDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = calendarDateParts(value);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return (
+    parsed.getUTCFullYear() === year &&
+    parsed.getUTCMonth() === month - 1 &&
+    parsed.getUTCDate() === day
+  );
+}
+
+function previousDates(days: number, endDate: string): string[] {
+  const [year, month, day] = calendarDateParts(endDate);
+  const end = new Date(Date.UTC(year, month - 1, day));
+  return Array.from({ length: days }, (_, index) => {
+    const date = new Date(end);
+    date.setUTCDate(end.getUTCDate() - index);
+    return date.toISOString().slice(0, 10);
+  });
+}
+
+function calendarDateParts(value: string): [number, number, number] {
+  const parts = value.split("-");
+  return [Number(parts[0]), Number(parts[1]), Number(parts[2])];
+}
+
+async function mapWithConcurrency<T, R>(
+  values: T[],
+  concurrency: number,
+  operation: (value: T) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(values.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(concurrency, values.length) }, async () => {
+      while (next < values.length) {
+        const index = next++;
+        results[index] = await operation(values[index]!);
+      }
+    }),
+  );
+  return results;
 }

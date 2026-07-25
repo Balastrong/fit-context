@@ -87,6 +87,12 @@ export async function bulkRuns(request: Request): Promise<Response> {
   );
 }
 
+export async function healthData(request: Request): Promise<Response> {
+  return withGarmin(request, async (source) =>
+    source.dailyHealth(queryLimit(request, "days", 7, 90)),
+  );
+}
+
 export async function latestRun(request: Request): Promise<Response> {
   return withGarmin(request, getMostRecentRun);
 }
@@ -193,12 +199,20 @@ async function readJson(request: Request): Promise<Record<string, unknown>> {
   }
 }
 
-function queryLimit(request: Request, name: string, fallback: number): number {
+function queryLimit(
+  request: Request,
+  name: string,
+  fallback: number,
+  maximum = 200,
+): number {
   const value = new URL(request.url).searchParams.get(name);
   if (value === null) return fallback;
   const result = Number(value);
-  if (!Number.isInteger(result) || result < 1 || result > 200) {
-    throw new HttpError(400, `${name} must be an integer between 1 and 200`);
+  if (!Number.isInteger(result) || result < 1 || result > maximum) {
+    throw new HttpError(
+      400,
+      `${name} must be an integer between 1 and ${maximum}`,
+    );
   }
   return result;
 }

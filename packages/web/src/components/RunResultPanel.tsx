@@ -1,11 +1,12 @@
 import { Bot, Copy, Loader2, Timer } from "lucide-react";
-import { toMarkdown } from "run-stats/format";
+import { toHealthMarkdown, toMarkdown } from "run-stats/format";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { RecentRunsList } from "./RecentRunsList.tsx";
+import { HealthReportView } from "./HealthReportView.tsx";
 import { RunReportView } from "./RunReportView.tsx";
 import type { RunResult, Selection } from "../services/run-types.ts";
 
@@ -67,6 +68,25 @@ export function RunResultPanel({
             </Button>
           </div>
           <RunReportView report={result.report} />
+        </CardContent>
+      </Card>
+    );
+
+  if (result.kind === "health")
+    return (
+      <Card className="mt-6 shadow-sm">
+        <CardContent className="pt-6">
+          <div className="mb-4 flex justify-end">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onCopy(toHealthMarkdown(result.health))}
+            >
+              <Bot className="size-4" />
+              Copy for AI
+            </Button>
+          </div>
+          <HealthReportView health={result.health} />
         </CardContent>
       </Card>
     );

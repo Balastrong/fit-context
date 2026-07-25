@@ -18,6 +18,7 @@ It does not call an AI service or assess the quality of a run.
 
 - Responsive, installable web app with Garmin login and MFA support
 - Recent-run list, latest-run report, activity-ID lookup, and bulk summaries
+- Daily heart-rate, HRV, and sleep summaries for up to 90 days
 - Markdown and JSON output from the CLI
 - Refreshable sessions for both the CLI and browser
 - Reusable TypeScript types, formatters, and source interface
@@ -54,6 +55,7 @@ pnpm dev:cli -- latest
 pnpm dev:cli -- show 23584703311
 pnpm dev:cli -- show 23584703311 --format json
 pnpm dev:cli -- bulk 20
+pnpm dev:cli -- health 7
 ```
 
 | Command              | Purpose                                                 | Useful options                     |
@@ -63,6 +65,7 @@ pnpm dev:cli -- bulk 20
 | `latest`             | Print the most recent run                               | `--format markdown\|json`          |
 | `show <activity-id>` | Print one run by Garmin activity ID                     | `--format markdown\|json`          |
 | `bulk [count]`       | Print compact summaries for several runs                | default count: `50`                |
+| `health [days]`      | Print daily heart rate, HRV, and sleep as Markdown        | `--end YYYY-MM-DD`, `--format json` |
 
 Garmin is currently the only registered source. You can select it explicitly by
 placing the global option before the command:
@@ -110,6 +113,7 @@ import { GarminSource, getMostRecentRun, toMarkdown } from "run-stats";
 
 const source = new GarminSource();
 const report = await getMostRecentRun(source);
+const health = await source.dailyHealth(7);
 
 process.stdout.write(toMarkdown(report));
 ```
