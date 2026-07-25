@@ -1,8 +1,11 @@
-# fit-context
+# fit-context CLI
 
-`fit-context` connects to fitness services and exports normalized activity and
-health data as AI-friendly Markdown or JSON. It can be used as a command-line
-tool or as an ES module. Garmin Connect is the first supported source.
+`fit-context` is a standalone command-line tool and ES module for retrieving
+Garmin Connect activity and health data as compact, AI-friendly Markdown or
+JSON. Garmin is currently the only supported source.
+
+For the web app, workspace development, configuration shared with the browser,
+and deployment, see the [repository README](../../README.md).
 
 > [!IMPORTANT]
 > This is an independent, unofficial project. It is not affiliated with,
@@ -38,14 +41,14 @@ npx fit-context recent
 
 ## Commands
 
-| Command | Purpose | Useful options |
-| --- | --- | --- |
-| `login` | Authenticate with Garmin and save a refreshable session | `--email <email>` |
-| `recent` | List recent runs and their activity IDs | `--limit <number>` |
-| `latest` | Print the most recent run | `--format markdown\|json` |
-| `show <activity-id>` | Print one run by Garmin activity ID | `--format markdown\|json` |
-| `bulk [count]` | Print compact summaries for several runs | Default count: `50` |
-| `health [days]` | Print daily heart rate, HRV, and sleep | `--end YYYY-MM-DD`, `--format json` |
+| Command              | Purpose                                                 | Useful options                      |
+| -------------------- | ------------------------------------------------------- | ----------------------------------- |
+| `login`              | Authenticate with Garmin and save a refreshable session | `--email <email>`                   |
+| `recent`             | List recent runs and their activity IDs                 | `--limit <number>`                  |
+| `latest`             | Print the most recent run                               | `--format markdown\|json`           |
+| `show <activity-id>` | Print one run by Garmin activity ID                     | `--format markdown\|json`           |
+| `bulk [count]`       | Print compact summaries for several runs                | Default count: `50`                 |
+| `health [days]`      | Print daily heart rate, HRV, and sleep                  | `--end YYYY-MM-DD`, `--format json` |
 
 Garmin is currently the only activity source. Global options must precede the
 command:
@@ -56,6 +59,13 @@ fit-context --source garmin recent
 
 Run `fit-context --help` or `fit-context <command> --help` for the complete option
 reference.
+
+### Output and reports
+
+`latest` and `show` support Markdown (the default) and JSON output. `bulk`
+produces compact Markdown summaries designed for comparing multiple activities.
+`health` reports daily heart rate, HRV, and sleep data; omit its optional day
+count to use the command default.
 
 ## Authentication and configuration
 
@@ -80,6 +90,15 @@ If a session expires or Garmin rejects it, authenticate again:
 ```sh
 fit-context login
 ```
+
+## Features
+
+- Interactive Garmin login with MFA support
+- Refreshable, owner-only local session storage
+- Recent activity lookup and activity-ID discovery
+- Detailed latest-run and activity-ID reports in Markdown or JSON
+- Compact multi-run summaries and daily health reports
+- Reusable TypeScript source, normalized types, and formatters
 
 ## Library
 

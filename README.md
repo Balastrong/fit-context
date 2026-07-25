@@ -44,68 +44,22 @@ interfaces, so you can also test from another device at
 The browser session is encrypted into a 30-day `HttpOnly`, `SameSite=Strict`
 cookie. It is independent of the CLI session described below.
 
-## CLI
+## Standalone CLI package
 
-Run the CLI from the workspace:
+The publishable [`fit-context` CLI package](packages/cli) provides Garmin
+authentication plus commands for recent activities, individual and latest-run
+reports, bulk summaries, and health data. Its README is the authoritative
+reference for installation, commands, options, authentication, configuration,
+and using the package as a library.
+
+During workspace development, run it with:
 
 ```sh
 pnpm dev:cli -- login
 pnpm dev:cli -- recent
-pnpm dev:cli -- latest
-pnpm dev:cli -- show 23584703311
-pnpm dev:cli -- show 23584703311 --format json
-pnpm dev:cli -- bulk 20
-pnpm dev:cli -- health 7
 ```
 
-| Command              | Purpose                                                 | Useful options                     |
-| -------------------- | ------------------------------------------------------- | ---------------------------------- |
-| `login`              | Authenticate with Garmin and save a refreshable session | `--email <email>`                  |
-| `recent`             | List recent runs and their activity IDs                 | `--limit <number>` (default: `10`) |
-| `latest`             | Print the most recent run                               | `--format markdown\|json`          |
-| `show <activity-id>` | Print one run by Garmin activity ID                     | `--format markdown\|json`          |
-| `bulk [count]`       | Print compact summaries for several runs                | default count: `50`                |
-| `health [days]`      | Print daily heart rate, HRV, and sleep as Markdown        | `--end YYYY-MM-DD`, `--format json` |
-
-Garmin is currently the only registered source. You can select it explicitly by
-placing the global option before the command:
-
-```sh
-pnpm dev:cli -- --source garmin recent
-```
-
-The password is read only from an interactive prompt and is never written to
-disk. The CLI stores its session with owner-only permissions at:
-
-```text
-~/.config/fit-context/garmin/garmin_tokens.json
-```
-
-To use another location, set `GARMIN_TOKEN_FILE` in the environment or in a
-root-level `.env` file:
-
-```sh
-GARMIN_TOKEN_FILE=/path/to/garmin_tokens.json pnpm dev:cli -- recent
-```
-
-### Install from npm
-
-```sh
-npm install --global fit-context
-fit-context login
-fit-context recent
-```
-
-To test a global link before publishing:
-
-```sh
-pnpm link:cli
-fit-context recent
-```
-
-## Library
-
-The `fit-context` package exports the Garmin source, normalized run types, helpers
+The CLI package also exposes the Garmin source, normalized run types, helpers
 for finding the latest run, and Markdown and bulk-text formatters:
 
 ```ts
@@ -118,11 +72,10 @@ const health = await source.dailyHealth(7);
 process.stdout.write(toMarkdown(report));
 ```
 
-This uses the same token file as the CLI. You can pass a different token-file
-path or a custom `GarminTokenStore` to `new GarminSource(...)`.
-
-To integrate another provider, implement the exported `RunSource` interface.
-The CLI registry is currently configured in `packages/cli/src/cli.ts`.
+It shares the CLI session store. See the [CLI package README](packages/cli) for
+installation and API details. To integrate another provider, implement the
+exported `RunSource` interface; the CLI registry is configured in
+`packages/cli/src/cli.ts`.
 
 ## Configuration
 

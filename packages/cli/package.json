@@ -9,7 +9,7 @@
     "url": "git+https://github.com/Balastrong/fit-context.git",
     "directory": "packages/cli"
   },
-  "homepage": "https://github.com/Balastrong/fit-context#readme",
+  "homepage": "https://github.com/Balastrong/fit-context/tree/main/packages/cli#readme",
   "bugs": {
     "url": "https://github.com/Balastrong/fit-context/issues"
   },
