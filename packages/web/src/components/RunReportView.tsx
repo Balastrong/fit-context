@@ -20,7 +20,13 @@ import {
   withUnit,
 } from "../services/formatters.ts";
 
-export function RunReportView({ report }: { report: RunReport }) {
+export function RunReportView({
+  report,
+  action,
+}: {
+  report: RunReport;
+  action?: ReactNode;
+}) {
   const { run, effort, training, runningDynamics, environment } = report;
   return (
     <div className="grid gap-5">
@@ -33,6 +39,7 @@ export function RunReportView({ report }: { report: RunReport }) {
             {formatDate(run.start)}
           </p>
         </div>
+        {action && <div className="shrink-0">{action}</div>}
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

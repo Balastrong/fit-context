@@ -5,11 +5,18 @@ import {
   MoonStar,
   Waves,
 } from "lucide-react";
+import type { ReactNode } from "react";
 import type { DailyHealth } from "run-stats";
 
 import { titleCase } from "../services/formatters.ts";
 
-export function HealthReportView({ health }: { health: DailyHealth[] }) {
+export function HealthReportView({
+  health,
+  action,
+}: {
+  health: DailyHealth[];
+  action?: ReactNode;
+}) {
   if (health.length === 0) {
     return (
       <p className="py-10 text-center text-sm text-muted-foreground">
@@ -35,14 +42,19 @@ export function HealthReportView({ health }: { health: DailyHealth[] }) {
 
   return (
     <div className="grid gap-5">
-      <div>
-        <h3 className="text-lg font-semibold tracking-tight">Health history</h3>
-        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-          <CalendarDays className="size-3.5" />
-          {formatCalendarDate(oldest)} – {formatCalendarDate(newest)}
-          <span>·</span>
-          {health.length} {health.length === 1 ? "day" : "days"}
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="text-lg font-semibold tracking-tight">
+            Health history
+          </h3>
+          <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <CalendarDays className="size-3.5" />
+            {formatCalendarDate(oldest)} – {formatCalendarDate(newest)}
+            <span>·</span>
+            {health.length} {health.length === 1 ? "day" : "days"}
+          </p>
+        </div>
+        {action && <div className="shrink-0">{action}</div>}
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

@@ -57,17 +57,20 @@ export function RunResultPanel({
     return (
       <Card className="mt-6 shadow-sm">
         <CardContent className="pt-6">
-          <div className="mb-4 flex justify-end">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onCopy(toMarkdown(result.report))}
-            >
-              <Bot className="size-4" />
-              Copy
-            </Button>
-          </div>
-          <RunReportView report={result.report} />
+          <RunReportView
+            report={result.report}
+            action={
+              <Button
+                variant="outline"
+                size="sm"
+                aria-label="Copy run report for AI"
+                onClick={() => onCopy(toMarkdown(result.report))}
+              >
+                <Bot className="size-4" />
+                <span className="hidden sm:inline">Copy for AI</span>
+              </Button>
+            }
+          />
         </CardContent>
       </Card>
     );
@@ -76,17 +79,20 @@ export function RunResultPanel({
     return (
       <Card className="mt-6 shadow-sm">
         <CardContent className="pt-6">
-          <div className="mb-4 flex justify-end">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onCopy(toHealthMarkdown(result.health))}
-            >
-              <Bot className="size-4" />
-              Copy for AI
-            </Button>
-          </div>
-          <HealthReportView health={result.health} />
+          <HealthReportView
+            health={result.health}
+            action={
+              <Button
+                variant="outline"
+                size="sm"
+                aria-label="Copy health report for AI"
+                onClick={() => onCopy(toHealthMarkdown(result.health))}
+              >
+                <Bot className="size-4" />
+                <span className="hidden sm:inline">Copy for AI</span>
+              </Button>
+            }
+          />
         </CardContent>
       </Card>
     );
