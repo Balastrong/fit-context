@@ -2,6 +2,7 @@
 import "dotenv/config";
 
 import { Command } from "commander";
+import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
 import {
   authenticateGarmin,
@@ -17,10 +18,11 @@ import {
 import { SourceRegistry } from "./source-registry.ts";
 
 const registry = new SourceRegistry().register(new GarminSource());
+const packageVersion = readPackageVersion();
 const program = new Command()
   .name("run-stats")
   .description("Retrieve compact run stats from a configured activity source")
-  .version("0.2.0")
+  .version(packageVersion)
   .option("--source <source>", "activity source", "garmin")
   .action(() => program.outputHelp());
 
@@ -114,6 +116,16 @@ program.parseAsync().catch((error: unknown) => {
   );
   process.exitCode = 1;
 });
+
+function readPackageVersion(): string {
+  const manifest = JSON.parse(
+    readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+  ) as { version?: unknown };
+  if (typeof manifest.version !== "string" || !manifest.version) {
+    throw new Error("Package manifest does not contain a valid version");
+  }
+  return manifest.version;
+}
 
 function selectedSource() {
   return registry.get(program.opts<{ source: string }>().source);

@@ -1,15 +1,33 @@
 {
   "name": "run-stats",
-  "version": "0.2.0",
+  "version": "0.1.0",
   "description": "Retrieve compact run statistics from Garmin Connect",
   "license": "MIT",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Balastrong/run-stats.git",
+    "directory": "packages/run-stats"
+  },
+  "homepage": "https://github.com/Balastrong/run-stats#readme",
+  "bugs": {
+    "url": "https://github.com/Balastrong/run-stats/issues"
+  },
+  "keywords": [
+    "garmin",
+    "garmin-connect",
+    "running",
+    "fitness",
+    "cli"
+  ],
   "bin": {
     "run-stats": "./dist/cli.js"
   },
   "files": [
     "dist"
   ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -26,13 +44,17 @@
     "dev": "node src/cli.ts",
     "start": "node dist/cli.js",
     "test": "node --test src/*.test.ts",
-    "prepack": "pnpm build"
+    "pack:dry": "npm pack --dry-run",
+    "publish:dry": "npm publish --dry-run",
+    "prepublishOnly": "pnpm run check && pnpm run test",
+    "prepack": "pnpm run build"
   },
   "engines": {
     "node": ">=24"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   },
   "dependencies": {
     "commander": "^15.0.0",
