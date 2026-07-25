@@ -1,8 +1,8 @@
-# run-stats
+# fit-context
 
-`run-stats` retrieves Garmin Connect running data and turns it into compact,
-readable reports. Use it through the browser, from the command line, or as a
-TypeScript library.
+`fit-context` connects to fitness services and turns activity and health data
+into compact, AI-friendly reports. Use it through the browser, from the command
+line, or as a TypeScript library. Garmin Connect is the first supported source.
 
 It reports run details such as pace, heart rate, power, elevation, training
 effect, running dynamics, weather, splits, and laps when Garmin provides them.
@@ -78,7 +78,7 @@ The password is read only from an interactive prompt and is never written to
 disk. The CLI stores its session with owner-only permissions at:
 
 ```text
-~/.config/run-stats/garmin/garmin_tokens.json
+~/.config/fit-context/garmin/garmin_tokens.json
 ```
 
 To use another location, set `GARMIN_TOKEN_FILE` in the environment or in a
@@ -91,25 +91,25 @@ GARMIN_TOKEN_FILE=/path/to/garmin_tokens.json pnpm dev:cli -- recent
 ### Install from npm
 
 ```sh
-npm install --global run-stats
-run-stats login
-run-stats recent
+npm install --global fit-context
+fit-context login
+fit-context recent
 ```
 
 To test a global link before publishing:
 
 ```sh
 pnpm link:cli
-run-stats recent
+fit-context recent
 ```
 
 ## Library
 
-The `run-stats` package exports the Garmin source, normalized run types, helpers
+The `fit-context` package exports the Garmin source, normalized run types, helpers
 for finding the latest run, and Markdown and bulk-text formatters:
 
 ```ts
-import { GarminSource, getMostRecentRun, toMarkdown } from "run-stats";
+import { GarminSource, getMostRecentRun, toMarkdown } from "fit-context";
 
 const source = new GarminSource();
 const report = await getMostRecentRun(source);
@@ -122,7 +122,7 @@ This uses the same token file as the CLI. You can pass a different token-file
 path or a custom `GarminTokenStore` to `new GarminSource(...)`.
 
 To integrate another provider, implement the exported `RunSource` interface.
-The CLI registry is currently configured in `packages/run-stats/src/cli.ts`.
+The CLI registry is currently configured in `packages/fit-context/src/cli.ts`.
 
 ## Configuration
 
@@ -140,7 +140,7 @@ sessions.
 
 This repository is a pnpm workspace:
 
-- `packages/run-stats` contains the publishable npm library and CLI.
+- `packages/fit-context` contains the publishable npm library and CLI.
 - `packages/web` contains the private TanStack Start application.
 
 Common commands:
@@ -160,9 +160,9 @@ Tests use synthetic activity records and do not contact Garmin.
 ## Architecture
 
 - Shared domain types, formatting, authentication, and Garmin normalization live
-  in `packages/run-stats/src`.
-- The CLI is emitted as `packages/run-stats/dist/cli.js` and published as the
-  `run-stats` executable.
+  in `packages/fit-context/src`.
+- The CLI is emitted as `packages/fit-context/dist/cli.js` and published as the
+  `fit-context` executable.
 - The web app consumes the library through pnpm's `workspace:^` protocol.
 - TanStack Start provides the React UI and API routes; Nitro produces the server
   runtime.

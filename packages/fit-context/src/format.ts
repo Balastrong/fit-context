@@ -3,7 +3,7 @@ import type { DailyHealth, RunReport } from "./types.ts";
 export function toMarkdown(report: RunReport): string {
   const run = report.run;
   const lines = [
-    "# Run stats",
+    "# Fitness context",
     "",
     `- Run: ${run.name ?? "Run"} (${run.start ?? "unknown date"})`,
     `- Distance: ${display(run.distanceKm)} km`,

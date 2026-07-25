@@ -8,7 +8,7 @@ importers:
 
   .: {}
 
-  packages/run-stats:
+  packages/fit-context:
     dependencies:
       commander:
         specifier: ^15.0.0
@@ -68,9 +68,9 @@ importers:
       react-dom:
         specifier: ^19.2.7
         version: 19.2.8(react@19.2.8)
-      run-stats:
+      fit-context:
         specifier: workspace:^
-        version: link:../run-stats
+        version: link:../fit-context
       sonner:
         specifier: ^2.0.7
         version: 2.0.7(react-dom@19.2.8(react@19.2.8))(react@19.2.8)

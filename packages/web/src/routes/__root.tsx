@@ -24,7 +24,7 @@ export const Route = createRootRoute({
         content: "width=device-width, initial-scale=1.0, viewport-fit=cover",
       },
       { name: "theme-color", content: "#17261d" },
-      { title: "Run Stats" },
+      { title: "Fit Context" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -57,7 +57,7 @@ function RootComponent() {
       ? undefined
       : createAsyncStoragePersister({
           storage: window.localStorage,
-          key: "run-stats-query-cache",
+          key: "fit-context-query-cache",
         }),
   );
 

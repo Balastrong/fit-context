@@ -1,4 +1,4 @@
-const CACHE = "run-stats-shell-v1";
+const CACHE = "fit-context-shell-v1";
 const SHELL = ["/", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {

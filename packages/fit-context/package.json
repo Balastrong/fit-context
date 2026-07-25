@@ -1,17 +1,17 @@
 {
-  "name": "run-stats",
+  "name": "fit-context",
   "version": "0.1.0",
-  "description": "Retrieve compact run statistics from Garmin Connect",
+  "description": "Export fitness activity and health data in AI-friendly formats",
   "license": "MIT",
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Balastrong/run-stats.git",
-    "directory": "packages/run-stats"
+    "url": "git+https://github.com/Balastrong/fit-context.git",
+    "directory": "packages/fit-context"
   },
-  "homepage": "https://github.com/Balastrong/run-stats#readme",
+  "homepage": "https://github.com/Balastrong/fit-context#readme",
   "bugs": {
-    "url": "https://github.com/Balastrong/run-stats/issues"
+    "url": "https://github.com/Balastrong/fit-context/issues"
   },
   "keywords": [
     "garmin",
@@ -21,7 +21,7 @@
     "cli"
   ],
   "bin": {
-    "run-stats": "./dist/cli.js"
+    "fit-context": "./dist/cli.js"
   },
   "files": [
     "dist"

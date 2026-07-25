@@ -7,7 +7,7 @@ import test from "node:test";
 import { GarminSource } from "./sources/garmin/garmin-source.ts";
 
 test("fetches and normalizes daily heart rate, HRV, and sleep data", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "run-stats-health-"));
+  const directory = await mkdtemp(join(tmpdir(), "fit-context-health-"));
   const tokenFile = join(directory, "tokens.json");
   await writeFile(tokenFile, JSON.stringify(validTokens()));
   const requests: URL[] = [];

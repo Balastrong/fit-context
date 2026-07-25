@@ -7,7 +7,7 @@ import test from "node:test";
 import { GarminSource } from "./sources/garmin/garmin-source.ts";
 
 test("fetches run summaries in pages of at most 100", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "run-stats-bulk-"));
+  const directory = await mkdtemp(join(tmpdir(), "fit-context-bulk-"));
   const tokenFile = join(directory, "tokens.json");
   await writeFile(tokenFile, JSON.stringify(validTokens()));
   const requests: URL[] = [];

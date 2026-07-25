@@ -1,4 +1,4 @@
-import type { DailyHealth, RunReference, RunReport } from "run-stats";
+import type { DailyHealth, RunReference, RunReport } from "fit-context";
 
 import { api } from "./api.ts";
 import type { RunResult, Selection } from "./run-types.ts";

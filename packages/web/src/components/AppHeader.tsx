@@ -11,10 +11,10 @@ export function AppHeader() {
           Garmin Connect
         </p>
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-          Run Stats
+          Fit Context
         </h1>
         <p className="text-sm text-muted-foreground">
-          A tiny installable UI for the run-stats API.
+          Fitness data formatted for people and AI.
         </p>
       </div>
     </header>

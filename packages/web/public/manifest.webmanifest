@@ -1,6 +1,6 @@
 {
-  "name": "Run Stats",
-  "short_name": "Run Stats",
+  "name": "Fit Context",
+  "short_name": "Fit Context",
   "description": "A simple mobile UI for Garmin run statistics",
   "start_url": "/",
   "display": "standalone",

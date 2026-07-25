@@ -20,8 +20,8 @@ import { SourceRegistry } from "./source-registry.ts";
 const registry = new SourceRegistry().register(new GarminSource());
 const packageVersion = readPackageVersion();
 const program = new Command()
-  .name("run-stats")
-  .description("Retrieve compact run stats from a configured activity source")
+  .name("fit-context")
+  .description("Export fitness data from a configured source")
   .version(packageVersion)
   .option("--source <source>", "activity source", "garmin")
   .action(() => program.outputHelp());

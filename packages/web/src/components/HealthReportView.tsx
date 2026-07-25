@@ -6,7 +6,7 @@ import {
   Waves,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import type { DailyHealth } from "run-stats";
+import type { DailyHealth } from "fit-context";
 
 import { titleCase } from "../services/formatters.ts";
 

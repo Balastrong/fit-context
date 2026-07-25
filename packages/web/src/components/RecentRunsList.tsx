@@ -1,5 +1,5 @@
 import { ChevronRight, Flame, Route as RouteIcon } from "lucide-react";
-import type { RunReference } from "run-stats";
+import type { RunReference } from "fit-context";
 
 import { Card, CardContent } from "@/components/ui/card";
 

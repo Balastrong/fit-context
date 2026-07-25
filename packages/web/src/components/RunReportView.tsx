@@ -10,7 +10,7 @@ import {
   TrendingUp,
   Zap,
 } from "lucide-react";
-import type { RunReport } from "run-stats";
+import type { RunReport } from "fit-context";
 
 import {
   decimalNumber,

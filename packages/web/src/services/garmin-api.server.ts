@@ -7,7 +7,7 @@ import {
   type GarminTokens,
   type GarminTokenStore,
   getMostRecentRun,
-} from "run-stats";
+} from "fit-context";
 
 import { LoginRateLimiter } from "./login-rate-limit.server.ts";
 import { createSessionCodec, type SessionCodec } from "./session.ts";

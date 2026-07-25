@@ -1,6 +1,6 @@
 # Garmin API notes
 
-Living reference for Garmin Connect behavior observed while developing `run-stats`.
+Living reference for Garmin Connect behavior observed while developing `fit-context`.
 
 Garmin Connect's consumer endpoints are undocumented and may change without notice. Unless a section explicitly says otherwise, these notes describe observed behavior rather than a supported public contract.
 
@@ -13,8 +13,8 @@ The project currently uses Garmin Connect's native/mobile API with a DI OAuth be
 - API host: `https://connectapi.garmin.com`
 - Token host: `https://diauth.garmin.com`
 - Saved token fields: `di_token`, `di_refresh_token`, and `di_client_id`
-- Implementation: [`packages/run-stats/src/sources/garmin/garmin-source.ts`](../packages/run-stats/src/sources/garmin/garmin-source.ts)
-- Authentication: [`packages/run-stats/src/sources/garmin/auth.ts`](../packages/run-stats/src/sources/garmin/auth.ts)
+- Implementation: [`packages/fit-context/src/sources/garmin/garmin-source.ts`](../packages/fit-context/src/sources/garmin/garmin-source.ts)
+- Authentication: [`packages/fit-context/src/sources/garmin/auth.ts`](../packages/fit-context/src/sources/garmin/auth.ts)
 
 The Garmin Connect website uses paths such as:
 
@@ -248,7 +248,7 @@ The summary-only bulk operation is deliberately cheap: approximately one request
 Current command:
 
 ```bash
-run-stats bulk [count]
+fit-context bulk [count]
 ```
 
 Behavior:
@@ -256,7 +256,7 @@ Behavior:
 - Defaults to 50 runs.
 - Includes running activities only.
 - Writes compact Markdown-like text to stdout.
-- Can be redirected with `run-stats bulk 200 > garmin-runs.md`.
+- Can be redirected with `fit-context bulk 200 > garmin-runs.md`.
 - Includes workout phase aggregates from `splitSummaries`.
 - Omits fixed-distance fastest splits.
 - Omits fields that add little analytical value or expose unnecessary private data.

@@ -1,5 +1,5 @@
 {
-  "name": "@run-stats/web",
+  "name": "@fit-context/web",
   "version": "0.2.0",
   "private": true,
   "type": "module",
@@ -28,7 +28,7 @@
     "radix-ui": "^1.6.4",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
-    "run-stats": "workspace:^",
+    "fit-context": "workspace:^",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.6.0",
     "tailwindcss": "^4.3.3",

@@ -6,7 +6,7 @@ import {
   createHash,
   randomBytes,
 } from "node:crypto";
-import type { GarminTokens } from "run-stats";
+import type { GarminTokens } from "fit-context";
 
 const COOKIE_NAME = "run_stats_session";
 const SESSION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;

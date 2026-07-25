@@ -1,5 +1,5 @@
 import { Bot, Copy, Loader2, Timer } from "lucide-react";
-import { toHealthMarkdown, toMarkdown } from "run-stats/format";
+import { toHealthMarkdown, toMarkdown } from "fit-context/format";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

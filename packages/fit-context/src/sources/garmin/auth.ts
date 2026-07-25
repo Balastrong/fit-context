@@ -53,7 +53,7 @@ export type MfaPrompt = (method: string) => Promise<string>;
 type Fetch = typeof fetch;
 
 export function defaultGarminTokenFile(): string {
-  return join(homedir(), ".config", "run-stats", "garmin", "garmin_tokens.json");
+  return join(homedir(), ".config", "fit-context", "garmin", "garmin_tokens.json");
 }
 
 export async function authenticateGarmin(

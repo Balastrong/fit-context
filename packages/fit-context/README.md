@@ -1,8 +1,8 @@
-# run-stats
+# fit-context
 
-`run-stats` retrieves Garmin Connect running data and turns it into compact,
-readable Markdown or JSON reports. It can be used as a command-line tool or as
-an ES module.
+`fit-context` connects to fitness services and exports normalized activity and
+health data as AI-friendly Markdown or JSON. It can be used as a command-line
+tool or as an ES module. Garmin Connect is the first supported source.
 
 > [!IMPORTANT]
 > This is an independent, unofficial project. It is not affiliated with,
@@ -19,21 +19,21 @@ an ES module.
 Install the command globally:
 
 ```sh
-npm install --global run-stats
+npm install --global fit-context
 ```
 
 Then authenticate and retrieve a run:
 
 ```sh
-run-stats login
-run-stats latest
+fit-context login
+fit-context latest
 ```
 
 You can also run it without a global installation:
 
 ```sh
-npx run-stats login
-npx run-stats recent
+npx fit-context login
+npx fit-context recent
 ```
 
 ## Commands
@@ -51,10 +51,10 @@ Garmin is currently the only activity source. Global options must precede the
 command:
 
 ```sh
-run-stats --source garmin recent
+fit-context --source garmin recent
 ```
 
-Run `run-stats --help` or `run-stats <command> --help` for the complete option
+Run `fit-context --help` or `fit-context <command> --help` for the complete option
 reference.
 
 ## Authentication and configuration
@@ -63,13 +63,13 @@ The password is read from an interactive prompt and is never written to disk.
 The CLI stores its refreshable Garmin session with owner-only permissions at:
 
 ```text
-~/.config/run-stats/garmin/garmin_tokens.json
+~/.config/fit-context/garmin/garmin_tokens.json
 ```
 
 Set `GARMIN_TOKEN_FILE` to use another location:
 
 ```sh
-GARMIN_TOKEN_FILE=/path/to/garmin_tokens.json run-stats recent
+GARMIN_TOKEN_FILE=/path/to/garmin_tokens.json fit-context recent
 ```
 
 The variable can also be placed in a `.env` file in the directory from which
@@ -78,7 +78,7 @@ the CLI is run.
 If a session expires or Garmin rejects it, authenticate again:
 
 ```sh
-run-stats login
+fit-context login
 ```
 
 ## Library
@@ -86,14 +86,14 @@ run-stats login
 Install the package in an application:
 
 ```sh
-npm install run-stats
+npm install fit-context
 ```
 
 The package exports the Garmin source, normalized run types, helpers for finding
 the latest run, and report formatters:
 
 ```ts
-import { GarminSource, getMostRecentRun, toMarkdown } from "run-stats";
+import { GarminSource, getMostRecentRun, toMarkdown } from "fit-context";
 
 const source = new GarminSource();
 const report = await getMostRecentRun(source);

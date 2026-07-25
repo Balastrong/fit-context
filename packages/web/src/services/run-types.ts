@@ -1,4 +1,4 @@
-import type { DailyHealth, RunReference, RunReport } from "run-stats";
+import type { DailyHealth, RunReference, RunReport } from "fit-context";
 
 export type Selection =
   | { kind: "recent" }
