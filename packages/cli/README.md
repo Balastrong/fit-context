@@ -41,14 +41,14 @@ npx fit-context recent
 
 ## Commands
 
-| Command              | Purpose                                                 | Useful options                      |
-| -------------------- | ------------------------------------------------------- | ----------------------------------- |
-| `login`              | Authenticate with Garmin and save a refreshable session | `--email <email>`                   |
-| `recent`             | List recent runs and their activity IDs                 | `--limit <number>`                  |
-| `latest`             | Print the most recent run                               | `--format markdown\|json`           |
-| `show <activity-id>` | Print one run by Garmin activity ID                     | `--format markdown\|json`           |
-| `bulk [count]`       | Print compact summaries for several runs                | Default count: `50`                 |
-| `health [days]`      | Print daily heart rate, HRV, and sleep                  | `--end YYYY-MM-DD`, `--format json` |
+| Command              | Purpose                                                 | Useful options                            |
+| -------------------- | ------------------------------------------------------- | ----------------------------------------- |
+| `login`              | Authenticate with Garmin and save a refreshable session | `--email <email>`                         |
+| `recent`             | List recent runs and their activity IDs                 | `--limit <number>`, `-c`                  |
+| `latest`             | Print the most recent run                               | `--format markdown\|json`, `-c`           |
+| `show <activity-id>` | Print one run by Garmin activity ID                     | `--format markdown\|json`, `-c`           |
+| `bulk [count]`       | Print compact summaries for several runs                | Default count: `50`, `-c`                 |
+| `health [days]`      | Print daily heart rate, HRV, and sleep                  | `--end YYYY-MM-DD`, `--format json`, `-c` |
 
 Garmin is currently the only activity source. Global options must precede the
 command:
@@ -65,7 +65,10 @@ reference.
 `latest` and `show` support Markdown (the default) and JSON output. `bulk`
 produces compact Markdown summaries designed for comparing multiple activities.
 `health` reports daily heart rate, HRV, and sleep data; omit its optional day
-count to use the command default.
+count to use the command default. Add `-c` or `--clipboard` to any output command
+(`recent`, `latest`, `show`, `bulk`, or `health`) to also copy its exact output
+to the system clipboard. After a successful copy, the CLI prints a confirmation
+line that is not included in the clipboard contents.
 
 ## Authentication and configuration
 

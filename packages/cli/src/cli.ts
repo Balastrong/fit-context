@@ -16,6 +16,11 @@ import {
 } from "./index.ts";
 
 import { SourceRegistry } from "./source-registry.ts";
+import { writeOutput } from "./output.ts";
+
+interface OutputOptions {
+  clipboard?: boolean;
+}
 
 const registry = new SourceRegistry().register(new GarminSource());
 const packageVersion = readPackageVersion();
@@ -47,30 +52,36 @@ program
   .command("recent")
   .description("List recent runs and their activity IDs")
   .option("--limit <number>", "number of runs", parsePositiveInteger, 10)
-  .action(async (options: { limit: number }) => {
+  .option("-c, --clipboard", "copy output to the clipboard")
+  .action(async (options: { limit: number } & OutputOptions) => {
     const source = selectedSource();
-    for (const run of await source.recentRuns(options.limit)) {
-      console.log(
+    const output = (await source.recentRuns(options.limit))
+      .map((run) =>
         [
           run.id,
           run.start?.slice(0, 10) ?? "",
           run.name,
           `${run.distanceKm ?? 0} km`,
         ].join("  "),
-      );
-    }
+      )
+      .join("\n");
+    await writeOutput(output ? `${output}\n` : "", Boolean(options.clipboard));
   });
 
 program
   .command("bulk")
   .description("Print compact AI-friendly summaries for recent runs")
   .argument("[count]", "number of runs", parsePositiveInteger, 50)
-  .action(async (count: number) => {
+  .option("-c, --clipboard", "copy output to the clipboard")
+  .action(async (count: number, options: OutputOptions) => {
     const source = selectedSource();
     if (!(source instanceof GarminSource)) {
       throw new Error(`Source '${source.id}' does not support bulk summaries`);
     }
-    process.stdout.write(toBulkText(await source.runSummaries(count)));
+    await writeOutput(
+      toBulkText(await source.runSummaries(count)),
+      Boolean(options.clipboard),
+    );
   });
 
 program
@@ -79,35 +90,56 @@ program
   .argument("[days]", "number of days", parseHealthDays, 7)
   .option("--end <date>", "last date to include (YYYY-MM-DD)")
   .option("--format <format>", "markdown or json", "markdown")
-  .action(async (days: number, options: { end?: string; format: string }) => {
-    validateFormat(options.format);
-    const source = selectedSource();
-    if (!(source instanceof GarminSource)) {
-      throw new Error(`Source '${source.id}' does not support health data`);
-    }
-    const health = await source.dailyHealth(days, options.end);
-    process.stdout.write(options.format === "json"
-      ? `${JSON.stringify(health, null, 2)}\n`
-      : toHealthMarkdown(health));
-  });
+  .option("-c, --clipboard", "copy output to the clipboard")
+  .action(
+    async (
+      days: number,
+      options: { end?: string; format: string } & OutputOptions,
+    ) => {
+      validateFormat(options.format);
+      const source = selectedSource();
+      if (!(source instanceof GarminSource)) {
+        throw new Error(`Source '${source.id}' does not support health data`);
+      }
+      const health = await source.dailyHealth(days, options.end);
+      await writeOutput(
+        options.format === "json"
+          ? `${JSON.stringify(health, null, 2)}\n`
+          : toHealthMarkdown(health),
+        Boolean(options.clipboard),
+      );
+    },
+  );
 
 program
   .command("show")
   .description("Retrieve and format one run")
   .argument("<activity-id>", "source activity ID")
   .option("--format <format>", "markdown or json", "markdown")
-  .action(async (activityId: string, options: { format: string }) => {
-    validateFormat(options.format);
-    writeReport(await selectedSource().getRun(activityId), options.format);
-  });
+  .option("-c, --clipboard", "copy output to the clipboard")
+  .action(
+    async (activityId: string, options: { format: string } & OutputOptions) => {
+      validateFormat(options.format);
+      await writeReport(
+        await selectedSource().getRun(activityId),
+        options.format,
+        Boolean(options.clipboard),
+      );
+    },
+  );
 
 program
   .command("latest")
   .description("Retrieve and format the most recent run")
   .option("--format <format>", "markdown or json", "markdown")
-  .action(async (options: { format: string }) => {
+  .option("-c, --clipboard", "copy output to the clipboard")
+  .action(async (options: { format: string } & OutputOptions) => {
     validateFormat(options.format);
-    writeReport(await getMostRecentRun(selectedSource()), options.format);
+    await writeReport(
+      await getMostRecentRun(selectedSource()),
+      options.format,
+      Boolean(options.clipboard),
+    );
   });
 
 program.parseAsync().catch((error: unknown) => {
@@ -150,14 +182,16 @@ function validateFormat(format: string): void {
   }
 }
 
-function writeReport(
+async function writeReport(
   report: Awaited<ReturnType<typeof getMostRecentRun>>,
   format: string,
-): void {
-  process.stdout.write(
+  copyToClipboard: boolean,
+): Promise<void> {
+  await writeOutput(
     format === "json"
       ? `${JSON.stringify(report, null, 2)}\n`
       : toMarkdown(report),
+    copyToClipboard,
   );
 }
 

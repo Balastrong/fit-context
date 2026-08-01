@@ -14,7 +14,7 @@ test("prints help and exits successfully when no command is provided", () => {
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stderr, "");
   assert.match(result.stdout, /^Usage: fit-context \[options\] \[command\]/);
-  assert.match(result.stdout, /bulk \[count\]/);
+  assert.match(result.stdout, /bulk \[options\] \[count\]/);
   assert.match(result.stdout, /health \[options\] \[days\]/);
 });
 
@@ -30,3 +30,18 @@ test("prints the version from package.json", () => {
   assert.equal(result.stderr, "");
   assert.equal(result.stdout, `${manifest.version}\n`);
 });
+
+for (const command of ["recent", "bulk", "health", "show", "latest"]) {
+  test(`${command} exposes the clipboard option`, () => {
+    const result = spawnSync(process.execPath, [cliPath, command, "--help"], {
+      encoding: "utf8",
+    });
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stderr, "");
+    assert.match(
+      result.stdout,
+      /-c, --clipboard\s+copy output to the clipboard/,
+    );
+  });
+}
