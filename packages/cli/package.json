@@ -1,6 +1,6 @@
 {
   "name": "fit-context",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Export fitness activity and health data in AI-friendly formats",
   "license": "MIT",
   "type": "module",
