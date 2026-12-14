@@ -6,7 +6,7 @@ export const Route = createFileRoute("/api/runs/$activityId")({
   server: {
     handlers: {
       GET: ({ params, request }) =>
-        apiResponse(() => runById(request, params.activityId)),
+        apiResponse(request, () => runById(params.activityId)),
     },
   },
 });

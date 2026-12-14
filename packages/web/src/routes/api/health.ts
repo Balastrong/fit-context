@@ -8,7 +8,7 @@ import {
 export const Route = createFileRoute("/api/health")({
   server: {
     handlers: {
-      GET: ({ request }) => apiResponse(() => healthData(request)),
+      GET: ({ request }) => apiResponse(request, () => healthData(request)),
     },
   },
 });

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { App } from "../App.tsx";
-import type { RunSearch } from "../services/run-types.ts";
+import { DEFAULT_BULK_COUNT, MAX_BULK_COUNT, type RunSearch } from "../services/run-types.ts";
 
 const VIEWS = ["recent", "latest", "bulk", "health", "report"] as const;
 
@@ -15,6 +15,20 @@ export const Route = createFileRoute("/")({
       return typeof id === "string" && id.length > 0
         ? { view: "report", id }
         : {};
+    }
+    if (view === "bulk") {
+      if (search.startDate !== undefined) {
+        if (search.count !== undefined) throw new Error("Choose either a bulk count or a start date.");
+        if (typeof search.startDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(search.startDate)) {
+          throw new Error("Bulk start date must use YYYY-MM-DD.");
+        }
+        return { view, startDate: search.startDate };
+      }
+      const count = search.count === undefined ? DEFAULT_BULK_COUNT : search.count;
+      if (typeof count !== "number" || !Number.isInteger(count) || count < 1 || count > MAX_BULK_COUNT) {
+        throw new Error(`Bulk count must be an integer between 1 and ${MAX_BULK_COUNT}.`);
+      }
+      return { view, count };
     }
     if (view === "health") {
       const days = Number(search.days ?? 7);

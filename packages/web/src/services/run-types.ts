@@ -1,9 +1,13 @@
 import type { DailyHealth, RunReference, RunReport } from "fit-context";
 
+export const DEFAULT_BULK_COUNT = 50;
+export const MAX_BULK_COUNT = 200;
+
 export type Selection =
   | { kind: "recent" }
   | { kind: "latest" }
-  | { kind: "bulk" }
+  | { kind: "bulk"; count: number; startDate?: never }
+  | { kind: "bulk"; startDate: string; count?: never }
   | { kind: "health"; days: number }
   | { kind: "report"; id: string };
 
@@ -17,12 +21,18 @@ export type RunResult =
 export type RunSearch = {
   view?: Selection["kind"];
   id?: string;
+  count?: number;
+  startDate?: string;
   days?: number;
 };
 
 export function selectionToSearch(selection: Selection | null): RunSearch {
   if (selection === null) return {};
   if (selection.kind === "report") return { view: "report", id: selection.id };
+  if (selection.kind === "bulk")
+    return selection.startDate === undefined
+      ? { view: "bulk", count: selection.count }
+      : { view: "bulk", startDate: selection.startDate };
   if (selection.kind === "health")
     return { view: "health", days: selection.days };
   return { view: selection.kind };
@@ -35,7 +45,9 @@ export function searchToSelection(search: RunSearch): Selection | null {
     case "latest":
       return { kind: "latest" };
     case "bulk":
-      return { kind: "bulk" };
+      return search.startDate === undefined
+        ? { kind: "bulk", count: search.count ?? DEFAULT_BULK_COUNT }
+        : { kind: "bulk", startDate: search.startDate };
     case "health":
       return {
         kind: "health",

@@ -21,7 +21,7 @@
     "cli"
   ],
   "bin": {
-    "fit-context": "./dist/cli.js"
+    "fit-context": "dist/cli.js"
   },
   "files": [
     "dist"
@@ -57,9 +57,11 @@
     "registry": "https://registry.npmjs.org/"
   },
   "dependencies": {
+    "@garmin/fitsdk": "^21.223.0",
     "clipboardy": "^5.3.2",
     "commander": "^15.0.0",
-    "dotenv": "^17.4.2"
+    "dotenv": "^17.4.2",
+    "fflate": "^0.8.4"
   },
   "devDependencies": {
     "@types/node": "^26.1.1",

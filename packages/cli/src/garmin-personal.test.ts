@@ -1,0 +1,84 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { Encoder, Profile } from "@garmin/fitsdk";
+import { zipSync } from "fflate";
+
+import { GarminSource } from "./sources/garmin/garmin-source.ts";
+
+const apiHost = "https://personal.connectapi.garmin.com";
+const tokenPath = "/personalapitoken-service/personal-api/personal-api-key/token";
+const jwt = (signature: string) =>
+  `header.${Buffer.from(JSON.stringify({ exp: Date.now() / 1000 + 3600 })).toString("base64url")}.${signature}`;
+
+test("exchanges the key once per token and retries concurrent 401 responses with a new token", async (t) => {
+  const first = jwt("first");
+  const second = jwt("second");
+  let exchanges = 0;
+  t.mock.method(globalThis, "fetch", async (input: string, init?: RequestInit) => {
+    const url = new URL(input);
+    const headers = new Headers(init?.headers);
+    assert.equal(url.origin, apiHost);
+    if (url.pathname === tokenPath) {
+      assert.equal(init?.method, "POST");
+      assert.equal(headers.get("authorization"), "ApiKey test-key");
+      return new Response(++exchanges === 1 ? first : second);
+    }
+    if (headers.get("authorization") === `Bearer ${first}`) {
+      return new Response(null, { status: 401 });
+    }
+    assert.equal(headers.get("authorization"), `Bearer ${second}`);
+    return Response.json([]);
+  });
+
+  const source = new GarminSource(" test-key ");
+  await Promise.all([source.recentRuns(1), source.runSummaries(1)]);
+  await source.recentRuns(1);
+  assert.equal(exchanges, 2);
+});
+
+test("reports a missing API key without making requests", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch");
+  await assert.rejects(() => new GarminSource("").recentRuns(1), /GARMIN_PERSONAL_API_KEY/);
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
+test("downloads the original FIT and derives workout laps and kilometre splits excluding pauses", async (t) => {
+  const encoder = new Encoder();
+  const mesg = Profile.MesgNum;
+  const time = (seconds: number) => new Date(Date.UTC(2026, 6, 24) + seconds * 1000);
+  encoder.writeMesg({ mesgNum: mesg.EVENT, timestamp: time(0), event: "timer", eventType: "start" });
+  encoder.writeMesg({ mesgNum: mesg.RECORD, timestamp: time(0), distance: 0, heartRate: 140 });
+  encoder.writeMesg({ mesgNum: mesg.RECORD, timestamp: time(270), distance: 900, heartRate: 140 });
+  encoder.writeMesg({ mesgNum: mesg.EVENT, timestamp: time(270), event: "timer", eventType: "stopAll" });
+  encoder.writeMesg({ mesgNum: mesg.EVENT, timestamp: time(330), event: "timer", eventType: "start" });
+  encoder.writeMesg({ mesgNum: mesg.RECORD, timestamp: time(390), distance: 1100, heartRate: 140 });
+  encoder.writeMesg({ mesgNum: mesg.LAP, totalDistance: 900, totalTimerTime: 270, intensity: "active", avgCadence: 86 });
+  encoder.writeMesg({ mesgNum: mesg.LAP, totalDistance: 200, totalTimerTime: 60, intensity: "recovery" });
+  const archive = zipSync({ "activity.fit": encoder.close() });
+
+  const paths: string[] = [];
+  t.mock.method(globalThis, "fetch", async (input: string, init?: RequestInit) => {
+    const { pathname } = new URL(input);
+    paths.push(pathname);
+    if (pathname === tokenPath) return new Response(jwt("token"));
+    if (pathname === "/activity-service/activity/42") {
+      return Response.json({ activityId: 42, summaryDTO: { distance: 1100, duration: 330 } });
+    }
+    assert.equal(pathname, "/download-service/files/activity/42");
+    assert.match(new Headers(init?.headers).get("accept") ?? "", /application\/zip/);
+    return new Response(archive.buffer as ArrayBuffer);
+  });
+
+  const report = await new GarminSource("test-key").getRun("42");
+  assert.deepEqual(paths, [tokenPath, "/activity-service/activity/42", "/download-service/files/activity/42"]);
+  assert.equal(report.run.distanceKm, 1.1);
+  assert.deepEqual(report.splitsPerKm, [
+    { km: 1, pacePerKm: "5:00", averageHeartRateBpm: 140 },
+    { km: 1.1, pacePerKm: "5:00", averageHeartRateBpm: 140 },
+  ]);
+  assert.deepEqual(report.recordedLaps, [
+    { lap: 1, type: "active", distanceKm: 0.9, time: "4:30", pacePerKm: "5:00", averageCadenceSpm: 172 },
+    { lap: 2, type: "recovery", distanceKm: 0.2, time: "1:00", pacePerKm: "5:00" },
+  ]);
+});

@@ -1,20 +1,40 @@
 # Garmin API notes
 
-Living reference for Garmin Connect behavior observed while developing `fit-context`.
+## Current integration: Garmin Connect Personal API
 
-Garmin Connect's consumer endpoints are undocumented and may change without notice. Unless a section explicitly says otherwise, these notes describe observed behavior rather than a supported public contract.
+The CLI and local web server read `GARMIN_PERSONAL_API_KEY`. The
+[Personal API FAQ](https://developer.garmin.com/gc-developer-program/personal/personal-faq/)
+documents the key exchange and expiry. The token response is a plain-text JWT,
+as shown by Garmin's [reference client](https://github.com/garmin/connect-personal-api-python).
+The access token is cached in memory and exchanged again near expiry or after
+a `401`. No password or refresh token is used.
 
-Last reviewed: 2026-07-13
+The [Personal API endpoint reference](https://developer.garmin.com/gc-developer-program/personal/swagger-docs/)
+lists the supported routes on `https://personal.connectapi.garmin.com`:
 
-## Integration overview
+- Recent/bulk use `/activitylist-service/activities/search/activities`.
+- Activity detail uses `/activity-service/activity/{activityId}` and the
+  original ZIP download at `/download-service/files/activity/{activityId}`.
+  The FIT supplies recorded laps, samples for kilometre splits, and timer
+  events for pauses when recorded. Without a FIT file the report contains the
+  activity summary only. The old weather and per-activity HR zone endpoints
+  are not part of this integration.
+- Health uses `/wellness-service/wellness/dailyHeartRate?date=YYYY-MM-DD`,
+  `/hrv-service/hrv/{calendarDate}`, and `/sleep-service/sleep/dailySleep?date=YYYY-MM-DD`.
+  The heart-rate and sleep requests no longer need a profile display name.
 
-The project currently uses Garmin Connect's native/mobile API with a DI OAuth bearer token:
+## Historical notes: native/mobile API
+
+The remaining sections describe the former, undocumented integration. They
+are kept as reference for older payloads, not as instructions for the current
+client. Last reviewed for that integration: 2026-07-13.
+
+The former integration used Garmin Connect's native/mobile API with a DI OAuth bearer token:
 
 - API host: `https://connectapi.garmin.com`
 - Token host: `https://diauth.garmin.com`
 - Saved token fields: `di_token`, `di_refresh_token`, and `di_client_id`
 - Implementation: [`packages/cli/src/sources/garmin/garmin-source.ts`](../packages/cli/src/sources/garmin/garmin-source.ts)
-- Authentication: [`packages/cli/src/sources/garmin/auth.ts`](../packages/cli/src/sources/garmin/auth.ts)
 
 The Garmin Connect website uses paths such as:
 

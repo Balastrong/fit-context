@@ -7,7 +7,6 @@ import {
 import {
   QueryClient,
   QueryClientProvider,
-  defaultShouldDehydrateQuery,
 } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
@@ -77,11 +76,6 @@ function RootComponent() {
       persistOptions={{
         persister,
         maxAge: QUERY_CACHE_MAX_AGE,
-        dehydrateOptions: {
-          // Never persist auth status: it must always be revalidated against the session cookie.
-          shouldDehydrateQuery: (query) =>
-            defaultShouldDehydrateQuery(query) && query.queryKey[0] !== "auth",
-        },
       }}
     >
       <RootDocument>

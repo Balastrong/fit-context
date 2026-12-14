@@ -1,203 +1,64 @@
 import "@tanstack/react-start/server-only";
 
-import { randomBytes } from "node:crypto";
-import {
-  authenticateGarmin,
-  GarminSource,
-  type GarminTokens,
-  type GarminTokenStore,
-  getMostRecentRun,
-} from "fit-context";
+import { GarminApiError, GarminSource, getMostRecentRun, isCalendarDate } from "fit-context";
 
-import { LoginRateLimiter } from "./login-rate-limit.server.ts";
-import { createSessionCodec, type SessionCodec } from "./session.ts";
+import { DEFAULT_BULK_COUNT, MAX_BULK_COUNT } from "./run-types.ts";
+
+const source = new GarminSource();
 
 export async function apiResponse(
-  handler: () => Promise<Response>,
+  request: Request,
+  handler: () => Promise<unknown>,
 ): Promise<Response> {
+  const { hostname } = new URL(request.url);
+  const fetchSite = request.headers.get("sec-fetch-site");
+  if (!["127.0.0.1", "localhost", "[::1]"].includes(hostname) ||
+      (fetchSite !== null && fetchSite !== "same-origin" && fetchSite !== "none")) {
+    return json(403, { error: "Fit Context is only available locally" });
+  }
+  if (!process.env.GARMIN_PERSONAL_API_KEY?.trim()) {
+    return json(503, { error: "Set GARMIN_PERSONAL_API_KEY in .env and restart Fit Context" });
+  }
   try {
-    return await handler();
+    return json(200, await handler());
   } catch (error) {
+    if (error instanceof HttpError) return json(400, { error: error.message });
+    if (error instanceof GarminApiError) return json(502, { error: error.message });
     console.error(error);
-    return json(
-      error instanceof HttpError ? error.status : 500,
-      {
-        error:
-          error instanceof HttpError ? error.message : "Internal server error",
-      },
-      error instanceof HttpError ? error.headers : undefined,
-    );
+    return json(500, { error: "Internal server error" });
   }
 }
 
-export async function authStatus(request: Request): Promise<Response> {
-  return json(200, { authenticated: Boolean(readTokens(request)) });
+export function recentRuns(request: Request) {
+  return source.recentRuns(queryLimit(request, "limit", 10));
 }
 
-export async function login(request: Request): Promise<Response> {
-  const body = await readJson(request);
-  const email = text(body.email).trim();
-  const password = text(body.password);
-  const mfaCode = text(body.mfaCode).trim();
-  if (!email || !password)
-    throw new HttpError(400, "Email and password are required");
-  checkLoginRateLimit(email);
-
-  try {
-    const tokens = await authenticateGarmin(email, password, async (method) => {
-      if (!mfaCode) throw new MfaRequired(method);
-      return mfaCode;
-    });
-    return json(
-      200,
-      { authenticated: true },
-      { "Set-Cookie": sessions().cookie(tokens, secureCookies()) },
-    );
-  } catch (error) {
-    if (error instanceof MfaRequired) {
-      return json(409, { mfaRequired: true, method: error.method });
-    }
-    const message = errorMessage(error);
-    if (message.includes("Invalid Garmin email or password"))
-      throw new HttpError(401, message);
-    if (message.includes("rate limited")) throw new HttpError(429, message);
-    throw new HttpError(502, message);
+export function bulkRuns(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const startDate = searchParams.get("startDate");
+  if (startDate !== null) {
+    if (searchParams.has("count")) throw new HttpError("Choose either a count or a start date");
+    if (!isCalendarDate(startDate)) throw new HttpError("Start date must be a valid YYYY-MM-DD date");
+    return source.runSummaries({ startDate });
   }
+  return source.runSummaries(queryLimit(request, "count", DEFAULT_BULK_COUNT, MAX_BULK_COUNT));
 }
 
-export async function logout(): Promise<Response> {
-  return json(
-    200,
-    { authenticated: false },
-    {
-      "Set-Cookie": sessions().clearCookie(secureCookies()),
-    },
-  );
+export function healthData(request: Request) {
+  return source.dailyHealth(queryLimit(request, "days", 7, 90));
 }
 
-export async function recentRuns(request: Request): Promise<Response> {
-  return withGarmin(request, async (source) =>
-    source.recentRuns(queryLimit(request, "limit", 10)),
-  );
+export function latestRun() {
+  return getMostRecentRun(source);
 }
 
-export async function bulkRuns(request: Request): Promise<Response> {
-  return withGarmin(request, async (source) =>
-    source.runSummaries(queryLimit(request, "count", 50)),
-  );
+export function runById(activityId: string) {
+  if (!/^\d+$/.test(activityId) || /^0+$/.test(activityId))
+    throw new HttpError("Activity ID must be a positive integer");
+  return source.getRun(activityId);
 }
 
-export async function healthData(request: Request): Promise<Response> {
-  return withGarmin(request, async (source) =>
-    source.dailyHealth(queryLimit(request, "days", 7, 90)),
-  );
-}
-
-export async function latestRun(request: Request): Promise<Response> {
-  return withGarmin(request, getMostRecentRun);
-}
-
-export async function runById(
-  request: Request,
-  activityId: string,
-): Promise<Response> {
-  if (!/^\d+$/.test(activityId))
-    throw new HttpError(400, "Activity ID must contain digits only");
-  return withGarmin(request, (source) => source.getRun(activityId));
-}
-
-async function withGarmin<T>(
-  request: Request,
-  operation: (source: GarminSource) => Promise<T>,
-): Promise<Response> {
-  const tokens = readTokens(request);
-  if (!tokens) throw new HttpError(401, "Log in to Garmin first");
-  const store = new BrowserTokenStore(tokens);
-  const result = await operation(new GarminSource(store));
-  return json(200, result, {
-    "Set-Cookie": sessions().cookie(store.tokens, secureCookies()),
-  });
-}
-
-class BrowserTokenStore implements GarminTokenStore {
-  readonly description = "the encrypted browser session";
-  tokens: GarminTokens;
-
-  constructor(tokens: GarminTokens) {
-    this.tokens = tokens;
-  }
-
-  async load(): Promise<GarminTokens> {
-    return this.tokens;
-  }
-  async save(tokens: GarminTokens): Promise<void> {
-    this.tokens = tokens;
-  }
-}
-
-class MfaRequired extends Error {
-  readonly method: string;
-
-  constructor(method: string) {
-    super("Garmin MFA code is required");
-    this.method = method;
-  }
-}
-
-class HttpError extends Error {
-  readonly status: number;
-  readonly headers?: HeadersInit;
-
-  constructor(status: number, message: string, headers?: HeadersInit) {
-    super(message);
-    this.status = status;
-    this.headers = headers;
-  }
-}
-
-let sessionCodec: SessionCodec | undefined;
-let developmentSecret: string | undefined;
-
-function sessions(): SessionCodec {
-  if (sessionCodec) return sessionCodec;
-  let secret = process.env.WEB_SESSION_SECRET;
-  if (!secret && process.env.NODE_ENV === "production") {
-    throw new HttpError(500, "WEB_SESSION_SECRET is required in production");
-  }
-  if (!secret) {
-    developmentSecret ??= randomBytes(32).toString("base64url");
-    secret = developmentSecret;
-    console.warn(
-      "WEB_SESSION_SECRET is unset; browser sessions reset when the dev server restarts",
-    );
-  }
-  sessionCodec = createSessionCodec(secret);
-  return sessionCodec;
-}
-
-function readTokens(request: Request): GarminTokens | undefined {
-  return sessions().read(request.headers.get("cookie") ?? undefined);
-}
-
-async function readJson(request: Request): Promise<Record<string, unknown>> {
-  if (!request.headers.get("content-type")?.startsWith("application/json")) {
-    throw new HttpError(415, "Content-Type must be application/json");
-  }
-  const declaredSize = Number(request.headers.get("content-length") ?? 0);
-  if (declaredSize > 16_384)
-    throw new HttpError(413, "Request body is too large");
-  const value = await request.text();
-  if (Buffer.byteLength(value) > 16_384)
-    throw new HttpError(413, "Request body is too large");
-  try {
-    const parsed = JSON.parse(value) as unknown;
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
-      throw new Error();
-    return parsed as Record<string, unknown>;
-  } catch {
-    throw new HttpError(400, "Request body must be a JSON object");
-  }
-}
+class HttpError extends Error {}
 
 function queryLimit(
   request: Request,
@@ -209,40 +70,11 @@ function queryLimit(
   if (value === null) return fallback;
   const result = Number(value);
   if (!Number.isInteger(result) || result < 1 || result > maximum) {
-    throw new HttpError(
-      400,
-      `${name} must be an integer between 1 and ${maximum}`,
-    );
+    throw new HttpError(`${name} must be an integer between 1 and ${maximum}`);
   }
   return result;
 }
 
-function json(status: number, value: unknown, headers?: HeadersInit): Response {
-  return Response.json(value, {
-    status,
-    headers: {
-      "Cache-Control": "no-store",
-      ...Object.fromEntries(new Headers(headers)),
-    },
-  });
-}
-
-function secureCookies(): boolean {
-  return process.env.NODE_ENV === "production";
-}
-function text(value: unknown): string {
-  return typeof value === "string" ? value : "";
-}
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-const loginRateLimiter = new LoginRateLimiter();
-function checkLoginRateLimit(email: string): void {
-  const result = loginRateLimiter.consume(email);
-  if (!result.allowed) {
-    throw new HttpError(429, "Too many login attempts; try again later", {
-      "Retry-After": String(result.retryAfterSeconds),
-    });
-  }
+function json(status: number, value: unknown): Response {
+  return Response.json(value, { status, headers: { "Cache-Control": "no-store" } });
 }

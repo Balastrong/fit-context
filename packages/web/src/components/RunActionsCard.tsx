@@ -2,61 +2,36 @@ import { useState } from "react";
 import {
   HeartPulse,
   Layers,
-  LogOut,
   Search,
   Timer,
   Zap,
 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 
-import type { Selection } from "../services/run-types.ts";
+import { DEFAULT_BULK_COUNT, MAX_BULK_COUNT, type Selection } from "../services/run-types.ts";
 
 export function RunActionsCard({
   selection,
   fetching,
-  loggingOut,
   onSelect,
-  onLogout,
 }: {
   selection: Selection | null;
   fetching: boolean;
-  loggingOut: boolean;
   onSelect: (selection: Selection) => void;
-  onLogout: () => void;
 }) {
   const [activityId, setActivityId] = useState("");
   const [healthDays, setHealthDays] = useState(
     selection?.kind === "health" ? String(selection.days) : "7",
   );
+  const bulk = selection?.kind === "bulk" ? selection : undefined;
 
   return (
     <Card className="shadow-sm">
-      <CardHeader>
-        <div className="flex items-center justify-between gap-3">
-          <Badge variant="secondary" className="gap-1.5 py-1 pl-1.5 pr-2.5">
-            <span className="relative flex size-2">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60" />
-              <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
-            </span>
-            Garmin connected
-          </Badge>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onLogout}
-            disabled={loggingOut}
-          >
-            <LogOut className="size-4" />
-            Log out
-          </Button>
-        </div>
-      </CardHeader>
       <CardContent className="grid gap-5">
         <div className="grid gap-2 sm:grid-cols-2">
           <RunAction
@@ -75,15 +50,7 @@ export function RunActionsCard({
             description="Most recent run"
             onClick={() => onSelect({ kind: "latest" })}
           />
-          <RunAction
-            active={selection?.kind === "bulk"}
-            disabled={fetching}
-            icon={<Layers className="size-4 text-primary" />}
-            title="Bulk 50"
-            description="Summaries batch"
-            onClick={() => onSelect({ kind: "bulk" })}
-          />
-          <div className="flex gap-2">
+          <div className="flex items-start gap-2">
             <RunAction
               active={selection?.kind === "health"}
               disabled={
@@ -113,6 +80,12 @@ export function RunActionsCard({
               />
             </div>
           </div>
+          <BulkExportForm
+            key={bulk?.startDate ?? bulk?.count ?? DEFAULT_BULK_COUNT}
+            selection={bulk}
+            fetching={fetching}
+            onSelect={onSelect}
+          />
         </div>
         <Separator />
         <div className="flex items-end gap-2">
@@ -139,6 +112,68 @@ export function RunActionsCard({
   );
 }
 
+function BulkExportForm({
+  selection,
+  fetching,
+  onSelect,
+}: {
+  selection?: Extract<Selection, { kind: "bulk" }>;
+  fetching: boolean;
+  onSelect: (selection: Selection) => void;
+}) {
+  const [byDate, setByDate] = useState(selection?.startDate !== undefined);
+  return (
+    <form
+      className="grid items-end gap-2 sm:grid-cols-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (fetching) return;
+        const fields = new FormData(event.currentTarget);
+        onSelect(byDate
+          ? { kind: "bulk", startDate: String(fields.get("startDate")) }
+          : { kind: "bulk", count: Number(fields.get("count")) });
+      }}
+    >
+      <div className="grid gap-1">
+        <Label htmlFor="bulk-mode" className="text-xs">Export by</Label>
+        <select
+          id="bulk-mode"
+          className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+          value={byDate ? "date" : "count"}
+          onChange={(event) => setByDate(event.target.value === "date")}
+        >
+          <option value="count">Latest N runs</option>
+          <option value="date">Runs from a date</option>
+        </select>
+      </div>
+      {byDate ? (
+        <div className="grid gap-1">
+          <Label htmlFor="bulk-start-date" className="text-xs">Start date (inclusive)</Label>
+          <Input id="bulk-start-date" name="startDate" type="date" required defaultValue={selection?.startDate} />
+        </div>
+      ) : (
+        <div className="grid gap-1">
+          <Label htmlFor="bulk-count" className="text-xs">Runs</Label>
+          <Input
+            id="bulk-count"
+            name="count"
+            type="number"
+            min={1}
+            max={MAX_BULK_COUNT}
+            step={1}
+            required
+            defaultValue={selection?.count ?? DEFAULT_BULK_COUNT}
+          />
+        </div>
+      )}
+      <Button type="submit" variant={selection ? "default" : "outline"} disabled={fetching}>
+        <Layers className="size-4" />
+        Bulk export
+      </Button>
+    </form>
+  );
+}
+
 function RunAction({
   active,
   disabled,
@@ -158,6 +193,7 @@ function RunAction({
 }) {
   return (
     <Button
+      type="button"
       variant="outline"
       data-active={active}
       className={`h-auto flex-col items-start gap-1 py-3 data-[active=true]:border-primary data-[active=true]:bg-primary/5 ${className ?? ""}`}

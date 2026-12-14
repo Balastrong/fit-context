@@ -1,19 +1,15 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import test from "node:test";
 
 import { GarminSource } from "./sources/garmin/garmin-source.ts";
 
 test("fetches run summaries in pages of at most 100", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "fit-context-bulk-"));
-  const tokenFile = join(directory, "tokens.json");
-  await writeFile(tokenFile, JSON.stringify(validTokens()));
   const requests: URL[] = [];
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (input) => {
     const url = new URL(String(input));
+    if (url.pathname.endsWith("/personal-api-key/token"))
+      return new Response(`header.${Buffer.from('{"exp":4102444800}').toString("base64url")}.signature`);
     requests.push(url);
     const start = Number(url.searchParams.get("start"));
     const limit = Number(url.searchParams.get("limit"));
@@ -21,7 +17,7 @@ test("fetches run summaries in pages of at most 100", async () => {
   };
 
   try {
-    const runs = await new GarminSource(tokenFile).runSummaries(101);
+    const runs = await new GarminSource("test-key").runSummaries(101);
     assert.equal(runs.length, 101);
     assert.deepEqual(requests.map((url) => url.searchParams.get("start")), ["0", "100"]);
     assert.deepEqual(requests.map((url) => url.searchParams.get("limit")), ["100", "1"]);
@@ -52,8 +48,31 @@ test("fetches run summaries in pages of at most 100", async () => {
     });
   } finally {
     globalThis.fetch = originalFetch;
-    await rm(directory, { recursive: true, force: true });
   }
+});
+
+test("exports every page from the selected date, even beyond the web count limit", async (t) => {
+  const offsets: number[] = [];
+  t.mock.method(globalThis, "fetch", async (input: string) => {
+    const url = new URL(input);
+    if (url.pathname.endsWith("/personal-api-key/token"))
+      return new Response(`header.${Buffer.from('{"exp":4102444800}').toString("base64url")}.signature`);
+    const start = Number(url.searchParams.get("start"));
+    offsets.push(start);
+    assert.equal(url.searchParams.get("startDate"), "2026-07-13");
+    assert.equal(url.searchParams.get("limit"), "100");
+    return Response.json(Array.from(
+      { length: Math.min(100, 203 - start) },
+      (_, index) => activity(start + index + 1),
+    ));
+  });
+
+  const source = new GarminSource("test-key");
+  await assert.rejects(() => source.runSummaries({ startDate: "2026-02-30" }), /valid calendar date/);
+  const runs = await source.runSummaries({ startDate: "2026-07-13" });
+  assert.deepEqual(offsets, [0, 100, 200]);
+  assert.equal(runs.length, 203);
+  assert.equal(runs.at(-1)?.id, "203");
 });
 
 function activity(activityId: number) {
@@ -96,17 +115,5 @@ function activity(activityId: number) {
         distance: 6088.81,
       },
     ],
-  };
-}
-
-function validTokens() {
-  const payload = Buffer.from(JSON.stringify({
-    exp: Math.floor(Date.now() / 1000) + 3600,
-    client_id: "client",
-  })).toString("base64url");
-  return {
-    di_token: `header.${payload}.signature`,
-    di_refresh_token: "refresh",
-    di_client_id: "client",
   };
 }

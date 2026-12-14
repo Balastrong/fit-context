@@ -24,8 +24,12 @@ export async function fetchRuns(selection: Selection): Promise<RunResult> {
           `/api/runs/${selection.id}`,
         )) as unknown as RunReport,
       };
-    case "bulk":
-      return { kind: "json", data: await api("/api/runs/bulk?count=50") };
+    case "bulk": {
+      const query = selection.startDate === undefined
+        ? `count=${selection.count}`
+        : `startDate=${encodeURIComponent(selection.startDate)}`;
+      return { kind: "json", data: await api(`/api/runs/bulk?${query}`) };
+    }
     case "health":
       return {
         kind: "health",

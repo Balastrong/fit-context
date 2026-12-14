@@ -11,9 +11,6 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
-import { Route as ApiAuthLoginRouteImport } from './routes/api/auth/login'
-import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth/logout'
-import { Route as ApiAuthStatusRouteImport } from './routes/api/auth/status'
 import { Route as ApiRunsActivityIdRouteImport } from './routes/api/runs/$activityId'
 import { Route as ApiRunsBulkRouteImport } from './routes/api/runs/bulk'
 import { Route as ApiRunsLatestRouteImport } from './routes/api/runs/latest'
@@ -27,21 +24,6 @@ const IndexRoute = IndexRouteImport.update({
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAuthLoginRoute = ApiAuthLoginRouteImport.update({
-  id: '/api/auth/login',
-  path: '/api/auth/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAuthLogoutRoute = ApiAuthLogoutRouteImport.update({
-  id: '/api/auth/logout',
-  path: '/api/auth/logout',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAuthStatusRoute = ApiAuthStatusRouteImport.update({
-  id: '/api/auth/status',
-  path: '/api/auth/status',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiRunsActivityIdRoute = ApiRunsActivityIdRouteImport.update({
@@ -68,9 +50,6 @@ const ApiRunsRecentRoute = ApiRunsRecentRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/health': typeof ApiHealthRoute
-  '/api/auth/login': typeof ApiAuthLoginRoute
-  '/api/auth/logout': typeof ApiAuthLogoutRoute
-  '/api/auth/status': typeof ApiAuthStatusRoute
   '/api/runs/$activityId': typeof ApiRunsActivityIdRoute
   '/api/runs/bulk': typeof ApiRunsBulkRoute
   '/api/runs/latest': typeof ApiRunsLatestRoute
@@ -79,9 +58,6 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/health': typeof ApiHealthRoute
-  '/api/auth/login': typeof ApiAuthLoginRoute
-  '/api/auth/logout': typeof ApiAuthLogoutRoute
-  '/api/auth/status': typeof ApiAuthStatusRoute
   '/api/runs/$activityId': typeof ApiRunsActivityIdRoute
   '/api/runs/bulk': typeof ApiRunsBulkRoute
   '/api/runs/latest': typeof ApiRunsLatestRoute
@@ -91,9 +67,6 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/api/health': typeof ApiHealthRoute
-  '/api/auth/login': typeof ApiAuthLoginRoute
-  '/api/auth/logout': typeof ApiAuthLogoutRoute
-  '/api/auth/status': typeof ApiAuthStatusRoute
   '/api/runs/$activityId': typeof ApiRunsActivityIdRoute
   '/api/runs/bulk': typeof ApiRunsBulkRoute
   '/api/runs/latest': typeof ApiRunsLatestRoute
@@ -104,9 +77,6 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/api/health'
-    | '/api/auth/login'
-    | '/api/auth/logout'
-    | '/api/auth/status'
     | '/api/runs/$activityId'
     | '/api/runs/bulk'
     | '/api/runs/latest'
@@ -115,9 +85,6 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/api/health'
-    | '/api/auth/login'
-    | '/api/auth/logout'
-    | '/api/auth/status'
     | '/api/runs/$activityId'
     | '/api/runs/bulk'
     | '/api/runs/latest'
@@ -126,9 +93,6 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/api/health'
-    | '/api/auth/login'
-    | '/api/auth/logout'
-    | '/api/auth/status'
     | '/api/runs/$activityId'
     | '/api/runs/bulk'
     | '/api/runs/latest'
@@ -138,9 +102,6 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiHealthRoute: typeof ApiHealthRoute
-  ApiAuthLoginRoute: typeof ApiAuthLoginRoute
-  ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
-  ApiAuthStatusRoute: typeof ApiAuthStatusRoute
   ApiRunsActivityIdRoute: typeof ApiRunsActivityIdRoute
   ApiRunsBulkRoute: typeof ApiRunsBulkRoute
   ApiRunsLatestRoute: typeof ApiRunsLatestRoute
@@ -161,27 +122,6 @@ declare module '@tanstack/react-router' {
       path: '/api/health'
       fullPath: '/api/health'
       preLoaderRoute: typeof ApiHealthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/auth/login': {
-      id: '/api/auth/login'
-      path: '/api/auth/login'
-      fullPath: '/api/auth/login'
-      preLoaderRoute: typeof ApiAuthLoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/auth/logout': {
-      id: '/api/auth/logout'
-      path: '/api/auth/logout'
-      fullPath: '/api/auth/logout'
-      preLoaderRoute: typeof ApiAuthLogoutRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/auth/status': {
-      id: '/api/auth/status'
-      path: '/api/auth/status'
-      fullPath: '/api/auth/status'
-      preLoaderRoute: typeof ApiAuthStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/runs/$activityId': {
@@ -218,9 +158,6 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiHealthRoute: ApiHealthRoute,
-  ApiAuthLoginRoute: ApiAuthLoginRoute,
-  ApiAuthLogoutRoute: ApiAuthLogoutRoute,
-  ApiAuthStatusRoute: ApiAuthStatusRoute,
   ApiRunsActivityIdRoute: ApiRunsActivityIdRoute,
   ApiRunsBulkRoute: ApiRunsBulkRoute,
   ApiRunsLatestRoute: ApiRunsLatestRoute,

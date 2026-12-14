@@ -7,7 +7,7 @@
     "build": "vite build",
     "check": "tsc -p tsconfig.json --noEmit",
     "dev": "vite dev",
-    "start": "NODE_ENV=production node .output/server/index.mjs",
+    "start": "NODE_ENV=production NITRO_HOST=127.0.0.1 node --env-file-if-exists=../../.env .output/server/index.mjs",
     "test": "node --test src/*.test.ts"
   },
   "engines": {

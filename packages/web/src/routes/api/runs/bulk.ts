@@ -5,7 +5,7 @@ import { apiResponse, bulkRuns } from "../../../services/garmin-api.server.ts";
 export const Route = createFileRoute("/api/runs/bulk")({
   server: {
     handlers: {
-      GET: ({ request }) => apiResponse(() => bulkRuns(request)),
+      GET: ({ request }) => apiResponse(request, () => bulkRuns(request)),
     },
   },
 });

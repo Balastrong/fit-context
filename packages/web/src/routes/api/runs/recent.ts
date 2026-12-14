@@ -8,7 +8,7 @@ import {
 export const Route = createFileRoute("/api/runs/recent")({
   server: {
     handlers: {
-      GET: ({ request }) => apiResponse(() => recentRuns(request)),
+      GET: ({ request }) => apiResponse(request, () => recentRuns(request)),
     },
   },
 });

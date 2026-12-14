@@ -11,8 +11,8 @@ import type {
 
 export function normalizeGarminRun(
   rawActivity: GarminActivity,
-  splits: GarminSplits,
-  details: GarminDetails,
+  splits: GarminSplits = {},
+  details: GarminDetails = {},
   rawHeartRateZones?: GarminHeartRateZone[],
   weather?: GarminWeather,
 ): RunReport {
@@ -98,22 +98,37 @@ function chartKilometreSplits(details: GarminDetails): RunSplit[] {
   );
   if (!rows.length || !indices.has("sumDistance") || !indices.has("sumMovingDuration")) return [];
 
-  const totalDistance = metric(rows.at(-1), "sumDistance", indices) ?? 0;
+  const firstDistance = metric(rows[0], "sumDistance", indices) ?? 0;
   const result: RunSplit[] = [];
-  let startIndex = 0;
-  let startDistance = 0;
-  for (let boundary = 1000; boundary <= totalDistance; boundary += 1000) {
-    const relativeIndex = rows
-      .slice(startIndex)
-      .findIndex((row) => (metric(row, "sumDistance", indices) ?? 0) >= boundary);
-    if (relativeIndex < 0) break;
-    const endIndex = startIndex + relativeIndex;
-    result.push(chartSegment(result.length + 1, rows, startIndex, endIndex, indices));
-    startIndex = endIndex;
-    startDistance = boundary;
+  let segment = [rows[0]!];
+  let startDistance = firstDistance;
+  let previousDistance = firstDistance;
+  let boundary = (Math.floor(firstDistance / 1000) + 1) * 1000;
+  for (const row of rows.slice(1)) {
+    const distance = metric(row, "sumDistance", indices);
+    if (distance === undefined || distance < previousDistance) continue;
+
+    while (boundary <= distance) {
+      const previous = segment.at(-1)!;
+      const previousPoint = metric(previous, "sumDistance", indices) ?? previousDistance;
+      const portion = (boundary - previousPoint) / (distance - previousPoint);
+      const point = boundary === distance ? row : {
+        metrics: row.metrics?.map((value, index) => {
+          const before = previous.metrics?.[index];
+          return value == null || before == null ? null : before + (value - before) * portion;
+        }),
+      };
+      segment.push(point);
+      result.push(chartSegment(boundary / 1000, segment, 0, segment.length - 1, indices));
+      segment = [point];
+      startDistance = boundary;
+      boundary += 1000;
+    }
+    if (segment.at(-1) !== row) segment.push(row);
+    previousDistance = distance;
   }
-  if (totalDistance - startDistance >= 100) {
-    result.push(chartSegment(roundNumber(totalDistance / 1000, 2), rows, startIndex, rows.length - 1, indices));
+  if (previousDistance - startDistance >= 100) {
+    result.push(chartSegment(roundNumber(previousDistance / 1000, 2), segment, 0, segment.length - 1, indices));
   }
   return result;
 }
@@ -211,7 +226,7 @@ function normalizeLap(lap: GarminObject, index: number): RunLap {
 }
 
 function recordedLapsAreDistinct(laps: RunLap[]): boolean {
-  return laps.slice(0, -1).some((lap) => {
+  return laps.some((lap) => lap.type && lap.type !== "active") || laps.slice(0, -1).some((lap) => {
     const distance = lap.distanceKm ?? 0;
     return distance < 0.95 || distance > 1.05;
   });

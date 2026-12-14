@@ -1,24 +1,18 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import test from "node:test";
 
 import { GarminSource } from "./sources/garmin/garmin-source.ts";
 
 test("fetches and normalizes daily heart rate, HRV, and sleep data", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "fit-context-health-"));
-  const tokenFile = join(directory, "tokens.json");
-  await writeFile(tokenFile, JSON.stringify(validTokens()));
   const requests: URL[] = [];
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (input) => {
     const url = new URL(String(input));
     requests.push(url);
-    if (url.pathname === "/userprofile-service/socialProfile") {
-      return Response.json({ displayName: "Runner Name" });
+    if (url.pathname.endsWith("/personal-api-key/token")) {
+      return new Response(`header.${Buffer.from('{"exp":4102444800}').toString("base64url")}.signature`);
     }
-    if (url.pathname.includes("dailyHeartRate")) {
+    if (url.pathname === "/wellness-service/wellness/dailyHeartRate") {
       return Response.json({
         restingHeartRate: 48,
         minHeartRate: 44,
@@ -40,7 +34,7 @@ test("fetches and normalizes daily heart rate, HRV, and sleep data", async () =>
         },
       });
     }
-    if (url.pathname.includes("dailySleepData")) {
+    if (url.pathname === "/sleep-service/sleep/dailySleep") {
       return Response.json({
         dailySleepDTO: {
           sleepTimeSeconds: 27_000,
@@ -58,7 +52,7 @@ test("fetches and normalizes daily heart rate, HRV, and sleep data", async () =>
   };
 
   try {
-    const health = await new GarminSource(tokenFile).dailyHealth(
+    const health = await new GarminSource("test-key").dailyHealth(
       2,
       "2026-07-24",
     );
@@ -118,7 +112,7 @@ test("fetches and normalizes daily heart rate, HRV, and sleep data", async () =>
     ]);
     assert.equal(
       requests.filter(
-        (url) => url.pathname === "/userprofile-service/socialProfile",
+        (url) => url.pathname.endsWith("/personal-api-key/token"),
       ).length,
       1,
     );
@@ -126,35 +120,20 @@ test("fetches and normalizes daily heart rate, HRV, and sleep data", async () =>
     assert.ok(
       requests.some(
         (url) =>
-          url.pathname.endsWith("/dailyHeartRate/Runner%20Name") &&
+          url.pathname === "/wellness-service/wellness/dailyHeartRate" &&
           url.searchParams.get("date") === "2026-07-23",
       ),
     );
   } finally {
     globalThis.fetch = originalFetch;
-    await rm(directory, { recursive: true, force: true });
   }
 });
 
 test("validates health ranges before making requests", async () => {
-  const source = new GarminSource("unused.json");
+  const source = new GarminSource("unused-key");
   await assert.rejects(() => source.dailyHealth(0), /between 1 and 90/);
   await assert.rejects(
     () => source.dailyHealth(7, "2026-02-30"),
     /YYYY-MM-DD/,
   );
 });
-
-function validTokens() {
-  const payload = Buffer.from(
-    JSON.stringify({
-      exp: Math.floor(Date.now() / 1000) + 3600,
-      client_id: "client",
-    }),
-  ).toString("base64url");
-  return {
-    di_token: `header.${payload}.signature`,
-    di_refresh_token: "refresh",
-    di_client_id: "client",
-  };
-}

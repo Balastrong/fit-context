@@ -4,18 +4,18 @@
 Garmin Connect activity and health data as compact, AI-friendly Markdown or
 JSON. Garmin is currently the only supported source.
 
-For the web app, workspace development, configuration shared with the browser,
-and deployment, see the [repository README](../../README.md).
+For the local web app and workspace development, see the
+[repository README](../../README.md).
 
 > [!IMPORTANT]
 > This is an independent, unofficial project. It is not affiliated with,
-> endorsed by, or supported by Garmin. It uses private, undocumented Garmin
-> Connect endpoints that may change or stop working without notice.
+> endorsed by, or supported by Garmin. It uses the official Garmin Connect
+> Personal API for access to your own data.
 
 ## Requirements
 
 - Node.js 24 or newer
-- A Garmin Connect account
+- A [Garmin Connect Personal API Key](https://connect.garmin.com/app/settings/personalApiToken)
 
 ## Install
 
@@ -25,17 +25,15 @@ Install the command globally:
 npm install --global fit-context
 ```
 
-Then authenticate and retrieve a run:
+Set `GARMIN_PERSONAL_API_KEY` in your environment or local `.env`, then retrieve a run:
 
 ```sh
-fit-context login
 fit-context latest
 ```
 
 You can also run it without a global installation:
 
 ```sh
-npx fit-context login
 npx fit-context recent
 ```
 
@@ -43,7 +41,6 @@ npx fit-context recent
 
 | Command              | Purpose                                                 | Useful options                            |
 | -------------------- | ------------------------------------------------------- | ----------------------------------------- |
-| `login`              | Authenticate with Garmin and save a refreshable session | `--email <email>`                         |
 | `recent`             | List recent runs and their activity IDs                 | `--limit <number>`, `-c`                  |
 | `latest`             | Print the most recent run                               | `--format markdown\|json`, `-c`           |
 | `show <activity-id>` | Print one run by Garmin activity ID                     | `--format markdown\|json`, `-c`           |
@@ -64,6 +61,9 @@ reference.
 
 `latest` and `show` support Markdown (the default) and JSON output. `bulk`
 produces compact Markdown summaries designed for comparing multiple activities.
+When the original FIT file is available, `latest` and `show` include kilometre
+splits and distinct recorded laps. Garmin's per-activity weather and heart-rate
+zone reports are not included.
 `health` reports daily heart rate, HRV, and sleep data; omit its optional day
 count to use the command default. Add `-c` or `--clipboard` to any output command
 (`recent`, `latest`, `show`, `bulk`, or `health`) to also copy its exact output
@@ -72,32 +72,15 @@ line that is not included in the clipboard contents.
 
 ## Authentication and configuration
 
-The password is read from an interactive prompt and is never written to disk.
-The CLI stores its refreshable Garmin session with owner-only permissions at:
-
-```text
-~/.config/fit-context/garmin/garmin_tokens.json
-```
-
-Set `GARMIN_TOKEN_FILE` to use another location:
-
-```sh
-GARMIN_TOKEN_FILE=/path/to/garmin_tokens.json fit-context recent
-```
-
-The variable can also be placed in a `.env` file in the directory from which
-the CLI is run.
-
-If a session expires or Garmin rejects it, authenticate again:
-
-```sh
-fit-context login
-```
+Create a key in [Garmin Connect Web](https://connect.garmin.com/app/settings/personalApiToken).
+Set `GARMIN_PERSONAL_API_KEY` in the environment or in a `.env` file in the
+directory from which you run the CLI. Keep that file out of version control.
+The CLI exchanges the key for an access token in memory; no token files or
+Garmin password are needed. Generate a new key when the old one expires.
 
 ## Features
 
-- Interactive Garmin login with MFA support
-- Refreshable, owner-only local session storage
+- Authentication using the official Garmin Connect Personal API
 - Recent activity lookup and activity-ID discovery
 - Detailed latest-run and activity-ID reports in Markdown or JSON
 - Compact multi-run summaries and daily health reports
@@ -123,8 +106,8 @@ const report = await getMostRecentRun(source);
 process.stdout.write(toMarkdown(report));
 ```
 
-`GarminSource` uses the same token file as the CLI. Pass a token-file path or a
-custom `GarminTokenStore` to its constructor to use different storage.
+`GarminSource` reads `process.env.GARMIN_PERSONAL_API_KEY` by default. To use
+your own secret store, pass the key string to its constructor.
 
 ## Privacy
 

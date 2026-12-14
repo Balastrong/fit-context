@@ -7,11 +7,11 @@
     "check": "pnpm --filter fit-context build && pnpm -r check",
     "dev": "pnpm --filter fit-context build && pnpm --filter @fit-context/web dev",
     "dev:web": "pnpm --filter @fit-context/web dev",
-    "dev:cli": "pnpm --filter fit-context dev",
+    "dev:cli": "node packages/cli/src/cli.ts",
     "pack:cli": "pnpm --filter fit-context pack",
     "link:cli": "pnpm --filter fit-context build && pnpm --dir packages/cli add -g .",
     "start": "pnpm --filter @fit-context/web start",
-    "start:cli": "pnpm --filter fit-context start",
+    "start:cli": "node packages/cli/dist/cli.js",
     "test": "pnpm --filter fit-context build && pnpm -r test"
   }
 }

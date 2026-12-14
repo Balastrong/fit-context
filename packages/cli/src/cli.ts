@@ -3,13 +3,9 @@ import "dotenv/config";
 
 import { Command } from "commander";
 import { readFileSync } from "node:fs";
-import { createInterface } from "node:readline/promises";
 import {
-  authenticateGarmin,
-  defaultGarminTokenFile,
   GarminSource,
   getMostRecentRun,
-  saveGarminTokens,
   toBulkText,
   toHealthMarkdown,
   toMarkdown,
@@ -30,23 +26,6 @@ const program = new Command()
   .version(packageVersion)
   .option("--source <source>", "activity source", "garmin")
   .action(() => program.outputHelp());
-
-program
-  .command("login")
-  .description("Log in to Garmin Connect and save a refreshable session")
-  .option("--email <email>", "Garmin account email")
-  .action(async (options: { email?: string }) => {
-    const tokenFile = process.env.GARMIN_TOKEN_FILE ?? defaultGarminTokenFile();
-    const email = (options.email ?? (await prompt("Garmin email: "))).trim();
-    if (!email) throw new Error("Email is required");
-    const password = await promptSecret("Garmin password: ");
-    if (!password) throw new Error("Password is required");
-    const tokens = await authenticateGarmin(email, password, async (method) =>
-      prompt(`Garmin MFA code (${method}): `),
-    );
-    await saveGarminTokens(tokens, tokenFile);
-    console.log(`Logged in. Session saved to ${tokenFile}`);
-  });
 
 program
   .command("recent")
@@ -193,53 +172,4 @@ async function writeReport(
       : toMarkdown(report),
     copyToClipboard,
   );
-}
-
-async function prompt(label: string): Promise<string> {
-  if (!process.stdin.isTTY || !process.stdout.isTTY) {
-    throw new Error("Login prompts require an interactive terminal");
-  }
-  const terminal = createInterface({
-    input: process.stdin,
-    output: process.stdout,
-  });
-  try {
-    return await terminal.question(label);
-  } finally {
-    terminal.close();
-  }
-}
-
-async function promptSecret(label: string): Promise<string> {
-  if (
-    !process.stdin.isTTY ||
-    !process.stdout.isTTY ||
-    !process.stdin.setRawMode
-  ) {
-    throw new Error("Password prompt requires an interactive terminal");
-  }
-  process.stdout.write(label);
-  process.stdin.setRawMode(true);
-  process.stdin.resume();
-  return new Promise<string>((resolve, reject) => {
-    let value = "";
-    const finish = (error?: Error) => {
-      process.stdin.off("data", onData);
-      process.stdin.setRawMode(false);
-      process.stdin.pause();
-      process.stdout.write("\n");
-      if (error) reject(error);
-      else resolve(value);
-    };
-    const onData = (chunk: Buffer | string) => {
-      for (const character of chunk.toString()) {
-        if (character === "\u0003") return finish(new Error("Login cancelled"));
-        if (character === "\r" || character === "\n") return finish();
-        if (character === "\u007f" || character === "\b")
-          value = value.slice(0, -1);
-        else value += character;
-      }
-    };
-    process.stdin.on("data", onData);
-  });
 }
