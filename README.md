@@ -18,6 +18,7 @@ It does not call an AI service or assess the quality of a run.
 
 - Responsive, installable web app for local use
 - Recent-run list, latest-run report, activity-ID lookup, and bulk summaries (latest 1–200 runs, default 50, or all runs from an inclusive date in the web app)
+- Optional FIT laps and kilometre splits in web bulk exports, with pace and average heart rate per segment where recorded. This adds one download per run; without the option, only summaries are fetched.
 - Daily heart-rate, HRV, and sleep summaries for up to 90 days
 - Markdown and JSON output from the CLI
 - Recorded laps and kilometre splits from original FIT files when available

@@ -25,6 +25,7 @@ export class GarminApiClient {
   }
 
   async downloadActivity(id: string): Promise<Uint8Array | undefined> {
+    if (!/^\d+$/.test(id) || /^0+$/.test(id)) throw new GarminApiError("Invalid Garmin activity ID for FIT download");
     const response = await this.#request(
       `/download-service/files/activity/${id}`,
       "application/zip, application/x-zip-compressed, application/octet-stream",

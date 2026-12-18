@@ -35,13 +35,15 @@ export function recentRuns(request: Request) {
 
 export function bulkRuns(request: Request) {
   const { searchParams } = new URL(request.url);
+  const details = searchParams.get("details");
+  if (details !== null && details !== "fit") throw new HttpError("Details must be 'fit' or omitted");
   const startDate = searchParams.get("startDate");
   if (startDate !== null) {
     if (searchParams.has("count")) throw new HttpError("Choose either a count or a start date");
     if (!isCalendarDate(startDate)) throw new HttpError("Start date must be a valid YYYY-MM-DD date");
-    return source.runSummaries({ startDate });
+    return source.runSummaries({ startDate }, details === "fit");
   }
-  return source.runSummaries(queryLimit(request, "count", DEFAULT_BULK_COUNT, MAX_BULK_COUNT));
+  return source.runSummaries(queryLimit(request, "count", DEFAULT_BULK_COUNT, MAX_BULK_COUNT), details === "fit");
 }
 
 export function healthData(request: Request) {

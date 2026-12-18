@@ -20,6 +20,9 @@ export interface RunSummary extends RunReference {
   aerobicEffect?: number;
   anaerobicEffect?: number;
   workoutPhases?: WorkoutPhaseSummary[];
+  fit?:
+    | { status: "available"; splitsPerKm: RunSplit[]; recordedLaps: RunLap[] }
+    | { status: "unavailable" };
 }
 
 export interface WorkoutPhaseSummary {

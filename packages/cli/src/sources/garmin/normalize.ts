@@ -20,7 +20,7 @@ export function normalizeGarminRun(
   const distance = number(activity.distance);
   const moving = number(first(activity, "movingDuration", "duration"));
   const elapsed = number(first(activity, "elapsedDuration", "duration"));
-  const chartSplits = chartKilometreSplits(details);
+  const { splitsPerKm, recordedLaps } = normalizeGarminSegments(splits, details);
   const report: RunReport = {
     run: compact({
       name: string(activity.activityName),
@@ -73,13 +73,19 @@ export function normalizeGarminRun(
     },
   };
 
-  if (chartSplits.length) report.splitsPerKm = chartSplits;
-  const laps = (splits.lapDTOs ?? []).map(normalizeLap);
-  if (laps.length && (!chartSplits.length || recordedLapsAreDistinct(laps))) {
-    report.recordedLaps = laps;
+  if (splitsPerKm.length) report.splitsPerKm = splitsPerKm;
+  if (recordedLaps.length && (!splitsPerKm.length || recordedLapsAreDistinct(recordedLaps))) {
+    report.recordedLaps = recordedLaps;
   }
   removeEmptySections(report);
   return report;
+}
+
+export function normalizeGarminSegments(splits: GarminSplits, details: GarminDetails) {
+  return {
+    splitsPerKm: chartKilometreSplits(details),
+    recordedLaps: (splits.lapDTOs ?? []).map(normalizeLap),
+  };
 }
 
 function flattenActivity(activity: GarminActivity): GarminObject {

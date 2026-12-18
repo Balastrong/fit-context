@@ -82,3 +82,56 @@ test("downloads the original FIT and derives workout laps and kilometre splits e
     { lap: 2, type: "recovery", distanceKm: 0.2, time: "1:00", pacePerKm: "5:00" },
   ]);
 });
+
+test("bulk FIT mode exports pace and heart rate by kilometre without changing the fast path", async (t) => {
+  const encoder = new Encoder();
+  const mesg = Profile.MesgNum;
+  for (const [seconds, distance, heartRate] of [[0, 0, 120], [300, 1000, 140], [660, 2000, 180]] as const) {
+    encoder.writeMesg({
+      mesgNum: mesg.RECORD,
+      timestamp: new Date(Date.UTC(2026, 6, 24) + seconds * 1000),
+      distance,
+      heartRate,
+    });
+  }
+  encoder.writeMesg({ mesgNum: mesg.LAP, totalDistance: 1000, totalTimerTime: 300, avgHeartRate: 130 });
+  encoder.writeMesg({ mesgNum: mesg.LAP, totalDistance: 1000, totalTimerTime: 360, avgHeartRate: 160 });
+  const archive = zipSync({ "activity.fit": encoder.close() });
+  const downloads: string[] = [];
+
+  t.mock.method(globalThis, "fetch", async (input: string) => {
+    const { pathname } = new URL(input);
+    if (pathname === tokenPath) return new Response(jwt("token"));
+    if (pathname === "/activitylist-service/activities/search/activities") {
+      return Response.json([42, 43].map((activityId) => (
+        { activityId, activityType: { typeKey: "running" }, distance: 2000 }
+      )));
+    }
+    assert.match(pathname, /^\/download-service\/files\/activity\/4[23]$/);
+    downloads.push(pathname);
+    return pathname.endsWith("/42")
+      ? new Response(archive.buffer as ArrayBuffer)
+      : new Response(null, { status: 404 });
+  });
+
+  const source = new GarminSource("test-key");
+  assert.ok((await source.runSummaries(2)).every((run) => run.fit === undefined));
+  assert.deepEqual(downloads, []);
+
+  const [first, second] = await source.runSummaries(2, true);
+  assert.equal(first?.id, "42");
+  assert.deepEqual(first?.fit, {
+    status: "available",
+    splitsPerKm: [
+      { km: 1, pacePerKm: "5:00", averageHeartRateBpm: 130 },
+      { km: 2, pacePerKm: "6:00", averageHeartRateBpm: 160 },
+    ],
+    recordedLaps: [
+      { lap: 1, distanceKm: 1, time: "5:00", pacePerKm: "5:00", averageHeartRateBpm: 130 },
+      { lap: 2, distanceKm: 1, time: "6:00", pacePerKm: "6:00", averageHeartRateBpm: 160 },
+    ],
+  });
+  assert.equal(second?.id, "43");
+  assert.deepEqual(second?.fit, { status: "unavailable" });
+  assert.equal(downloads.length, 2);
+});

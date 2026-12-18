@@ -33,3 +33,18 @@ test("bulk export sends the start date instead of the default count when request
   await fetchRuns(selection);
   assert.equal(fetch.mock.calls[0]?.arguments[0], "/api/runs/bulk?startDate=2026-07-13");
 });
+
+test("the FIT option survives URL round-tripping and applies to either bulk filter", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json([]));
+  for (const filter of [{ count: 15 }, { startDate: "2026-07-13" }]) {
+    const search = selectionToSearch({ kind: "bulk", details: "fit", ...filter });
+    assert.deepEqual(search, { view: "bulk", details: "fit", ...filter });
+    const selection = searchToSelection(search);
+    assert.ok(selection);
+    await fetchRuns(selection);
+  }
+  assert.deepEqual(fetch.mock.calls.map(({ arguments: args }) => args[0]), [
+    "/api/runs/bulk?count=15&details=fit",
+    "/api/runs/bulk?startDate=2026-07-13&details=fit",
+  ]);
+});

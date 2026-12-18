@@ -3,11 +3,15 @@ import type { DailyHealth, RunReference, RunReport } from "fit-context";
 export const DEFAULT_BULK_COUNT = 50;
 export const MAX_BULK_COUNT = 200;
 
+export type BulkSelection = { kind: "bulk"; details?: "fit" } & (
+  | { count: number; startDate?: never }
+  | { startDate: string; count?: never }
+);
+
 export type Selection =
   | { kind: "recent" }
   | { kind: "latest" }
-  | { kind: "bulk"; count: number; startDate?: never }
-  | { kind: "bulk"; startDate: string; count?: never }
+  | BulkSelection
   | { kind: "health"; days: number }
   | { kind: "report"; id: string };
 
@@ -23,16 +27,19 @@ export type RunSearch = {
   id?: string;
   count?: number;
   startDate?: string;
+  details?: "fit";
   days?: number;
 };
 
 export function selectionToSearch(selection: Selection | null): RunSearch {
   if (selection === null) return {};
   if (selection.kind === "report") return { view: "report", id: selection.id };
-  if (selection.kind === "bulk")
+  if (selection.kind === "bulk") {
+    const details = selection.details ? { details: selection.details } : {};
     return selection.startDate === undefined
-      ? { view: "bulk", count: selection.count }
-      : { view: "bulk", startDate: selection.startDate };
+      ? { view: "bulk", count: selection.count, ...details }
+      : { view: "bulk", startDate: selection.startDate, ...details };
+  }
   if (selection.kind === "health")
     return { view: "health", days: selection.days };
   return { view: selection.kind };
@@ -44,10 +51,12 @@ export function searchToSelection(search: RunSearch): Selection | null {
       return { kind: "recent" };
     case "latest":
       return { kind: "latest" };
-    case "bulk":
+    case "bulk": {
+      const details = search.details ? { details: search.details } : {};
       return search.startDate === undefined
-        ? { kind: "bulk", count: search.count ?? DEFAULT_BULK_COUNT }
-        : { kind: "bulk", startDate: search.startDate };
+        ? { kind: "bulk", count: search.count ?? DEFAULT_BULK_COUNT, ...details }
+        : { kind: "bulk", startDate: search.startDate, ...details };
+    }
     case "health":
       return {
         kind: "health",

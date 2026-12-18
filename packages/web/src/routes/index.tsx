@@ -17,18 +17,22 @@ export const Route = createFileRoute("/")({
         : {};
     }
     if (view === "bulk") {
+      if (search.details !== undefined && search.details !== "fit") {
+        throw new Error("Bulk details must be 'fit' or omitted.");
+      }
+      const details = search.details === "fit" ? { details: "fit" as const } : {};
       if (search.startDate !== undefined) {
         if (search.count !== undefined) throw new Error("Choose either a bulk count or a start date.");
         if (typeof search.startDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(search.startDate)) {
           throw new Error("Bulk start date must use YYYY-MM-DD.");
         }
-        return { view, startDate: search.startDate };
+        return { view, startDate: search.startDate, ...details };
       }
       const count = search.count === undefined ? DEFAULT_BULK_COUNT : search.count;
       if (typeof count !== "number" || !Number.isInteger(count) || count < 1 || count > MAX_BULK_COUNT) {
         throw new Error(`Bulk count must be an integer between 1 and ${MAX_BULK_COUNT}.`);
       }
-      return { view, count };
+      return { view, count, ...details };
     }
     if (view === "health") {
       const days = Number(search.days ?? 7);

@@ -6,9 +6,9 @@ import type {
   RunSummary,
   WorkoutPhaseSummary,
 } from "../../types.ts";
-import { GarminApiClient } from "./personal-api.ts";
+import { GarminApiClient, GarminApiError } from "./personal-api.ts";
 import { readFitActivity } from "./fit-activity.ts";
-import { normalizeGarminRun } from "./normalize.ts";
+import { normalizeGarminRun, normalizeGarminSegments } from "./normalize.ts";
 import type { GarminActivity } from "./types.ts";
 
 export class GarminSource implements RunSource {
@@ -26,7 +26,7 @@ export class GarminSource implements RunSource {
     );
   }
 
-  async runSummaries(filter: number | { startDate: string }): Promise<RunSummary[]> {
+  async runSummaries(filter: number | { startDate: string }, includeFit = false): Promise<RunSummary[]> {
     const limit = typeof filter === "number" ? filter : Infinity;
     const startDate = typeof filter === "number" ? undefined : filter.startDate;
     if (startDate !== undefined && !isCalendarDate(startDate)) {
@@ -51,7 +51,24 @@ export class GarminSource implements RunSource {
       if (activities.length < pageSize) break;
       start += activities.length;
     }
-    return runs.slice(0, limit).map(toRunSummary);
+    const summaries = runs.slice(0, limit).map(toRunSummary);
+    if (!includeFit) return summaries;
+    return mapWithConcurrency(summaries, 3, async (run): Promise<RunSummary> => {
+      try {
+        const archive = await this.#client.downloadActivity(run.id);
+        if (archive) {
+          const { splits, details } = readFitActivity(archive);
+          const segments = normalizeGarminSegments(splits, details);
+          if (segments.splitsPerKm.length || segments.recordedLaps.length) {
+            return { ...run, fit: { status: "available", ...segments } };
+          }
+        }
+        return { ...run, fit: { status: "unavailable" } };
+      } catch (error) {
+        if (!(error instanceof GarminApiError)) throw error;
+        throw new GarminApiError(`FIT download or decoding failed for activity ${run.id}: ${error.message}`, { cause: error });
+      }
+    });
   }
 
   async getRun(id: string): Promise<RunReport> {
@@ -315,11 +332,17 @@ async function mapWithConcurrency<T, R>(
 ): Promise<R[]> {
   const results = new Array<R>(values.length);
   let next = 0;
+  let failed = false;
   await Promise.all(
     Array.from({ length: Math.min(concurrency, values.length) }, async () => {
-      while (next < values.length) {
+      while (!failed && next < values.length) {
         const index = next++;
-        results[index] = await operation(values[index]!);
+        try {
+          results[index] = await operation(values[index]!);
+        } catch (error) {
+          failed = true;
+          throw error;
+        }
       }
     }),
   );

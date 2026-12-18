@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 
-import { DEFAULT_BULK_COUNT, MAX_BULK_COUNT, type Selection } from "../services/run-types.ts";
+import { DEFAULT_BULK_COUNT, MAX_BULK_COUNT, type BulkSelection, type Selection } from "../services/run-types.ts";
 
 export function RunActionsCard({
   selection,
@@ -81,7 +81,7 @@ export function RunActionsCard({
             </div>
           </div>
           <BulkExportForm
-            key={bulk?.startDate ?? bulk?.count ?? DEFAULT_BULK_COUNT}
+            key={`${bulk?.startDate ?? bulk?.count ?? DEFAULT_BULK_COUNT}:${bulk?.details ?? ""}`}
             selection={bulk}
             fetching={fetching}
             onSelect={onSelect}
@@ -117,7 +117,7 @@ function BulkExportForm({
   fetching,
   onSelect,
 }: {
-  selection?: Extract<Selection, { kind: "bulk" }>;
+  selection?: BulkSelection;
   fetching: boolean;
   onSelect: (selection: Selection) => void;
 }) {
@@ -129,9 +129,10 @@ function BulkExportForm({
         event.preventDefault();
         if (fetching) return;
         const fields = new FormData(event.currentTarget);
+        const details = fields.has("includeFit") ? { details: "fit" as const } : {};
         onSelect(byDate
-          ? { kind: "bulk", startDate: String(fields.get("startDate")) }
-          : { kind: "bulk", count: Number(fields.get("count")) });
+          ? { kind: "bulk", startDate: String(fields.get("startDate")), ...details }
+          : { kind: "bulk", count: Number(fields.get("count")), ...details });
       }}
     >
       <div className="grid gap-1">
@@ -170,6 +171,20 @@ function BulkExportForm({
         <Layers className="size-4" />
         Bulk export
       </Button>
+      <label className="flex items-start gap-2 text-sm sm:col-span-3">
+        <input
+          type="checkbox"
+          name="includeFit"
+          className="mt-1 accent-primary"
+          defaultChecked={selection?.details === "fit"}
+        />
+        <span>
+          Include laps and kilometre splits (FIT)
+          <span className="block text-xs text-muted-foreground">
+            Adds pace and average heart rate by segment where available. Slower: one download per run.
+          </span>
+        </span>
+      </label>
     </form>
   );
 }
