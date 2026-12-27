@@ -11,6 +11,8 @@ import { readFitActivity } from "./fit-activity.ts";
 import { normalizeGarminRun, normalizeGarminSegments } from "./normalize.ts";
 import type { GarminActivity } from "./types.ts";
 
+export const MAX_HEALTH_DAYS = 366;
+
 export class GarminSource implements RunSource {
   readonly id = "garmin";
   readonly displayName = "Garmin Connect";
@@ -80,15 +82,16 @@ export class GarminSource implements RunSource {
   }
 
   async dailyHealth(days: number, endDate = localDate(new Date())): Promise<DailyHealth[]> {
-    if (!Number.isInteger(days) || days < 1 || days > 90) {
-      throw new Error("Health days must be an integer between 1 and 90");
+    if (!Number.isInteger(days) || days < 1 || days > MAX_HEALTH_DAYS) {
+      throw new Error(`Health days must be an integer between 1 and ${MAX_HEALTH_DAYS}`);
     }
     if (!isCalendarDate(endDate)) {
       throw new Error("Health end date must use YYYY-MM-DD");
     }
 
     const dates = previousDates(days, endDate);
-    return mapWithConcurrency(dates, 3, async (date) => {
+    const health: DailyHealth[] = [];
+    for (const [index, date] of dates.entries()) {
       const [heartRate, hrv, sleep] = await Promise.all([
         this.#client.getOptional<Record<string, unknown>>(
           `/wellness-service/wellness/dailyHeartRate?date=${date}`,
@@ -98,8 +101,10 @@ export class GarminSource implements RunSource {
           `/sleep-service/sleep/dailySleep?date=${date}`,
         ),
       ]);
-      return normalizeDailyHealth(date, heartRate, hrv, sleep);
-    });
+      health.push(normalizeDailyHealth(date, heartRate, hrv, sleep));
+      if (index < dates.length - 1) await delay(250);
+    }
+    return health;
   }
 }
 
@@ -290,6 +295,10 @@ function timestampValue(
     }
   }
   return undefined;
+}
+
+function delay(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
 function localDate(date: Date): string {

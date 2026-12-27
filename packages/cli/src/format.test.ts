@@ -5,6 +5,23 @@ import { toHealthMarkdown, toMarkdown } from "./format.ts";
 import { normalizeGarminRun } from "./sources/garmin/normalize.ts";
 
 describe("Garmin normalization", () => {
+  it("interpolates the halfway point and weights effort by timer time", () => {
+    const report = normalizeGarminRun({}, {}, {
+      metricDescriptors: ["sumDistance", "sumMovingDuration", "directHeartRate", "directPower"]
+        .map((key, metricsIndex) => ({ key, metricsIndex })),
+      activityDetailMetrics: [
+        { metrics: [0, 0, 120, 240] },
+        { metrics: [500, 150, 140, 240] },
+        { metrics: [1500, 450, 140, 240] },
+        { metrics: [2000, 660, 160, 240] },
+      ],
+    });
+    const markdown = toMarkdown(report);
+    assert.match(markdown, /First half: 5:00\/km, 135 bpm, 240 W/);
+    assert.match(markdown, /Second half: 6:00\/km, 146 bpm, 240 W/);
+    assert.match(markdown, /Power\/HR decoupling: 7.4%/);
+  });
+
   it("flattens activity details and calculates kilometre splits", () => {
     const report = normalizeGarminRun(
       {

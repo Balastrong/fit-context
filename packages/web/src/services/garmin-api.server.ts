@@ -1,6 +1,6 @@
 import "@tanstack/react-start/server-only";
 
-import { GarminApiError, GarminSource, getMostRecentRun, isCalendarDate } from "fit-context";
+import { GarminApiError, MAX_HEALTH_DAYS, GarminSource, getMostRecentRun, isCalendarDate } from "fit-context";
 
 import { DEFAULT_BULK_COUNT, MAX_BULK_COUNT } from "./run-types.ts";
 
@@ -47,7 +47,7 @@ export function bulkRuns(request: Request) {
 }
 
 export function healthData(request: Request) {
-  return source.dailyHealth(queryLimit(request, "days", 7, 90));
+  return source.dailyHealth(queryLimit(request, "days", 7, MAX_HEALTH_DAYS));
 }
 
 export function latestRun() {

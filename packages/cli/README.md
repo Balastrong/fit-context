@@ -62,8 +62,11 @@ reference.
 `latest` and `show` support Markdown (the default) and JSON output. `bulk`
 produces compact Markdown summaries designed for comparing multiple activities.
 When the original FIT file is available, `latest` and `show` include kilometre
-splits and distinct recorded laps. Garmin's per-activity weather and heart-rate
-zone reports are not included.
+splits, distinct recorded laps and an equal-distance comparison of pace, heart
+rate and power. Power/HR decoupling measures the percentage drop in watts per
+beat between halves; interpret it only for steady efforts. Recovery HR change
+is end minus start when both lap boundaries have samples. Zone times are shown
+only if supplied by the activity itself. No extra Garmin requests are made.
 `health` reports daily heart rate, HRV, and sleep data; omit its optional day
 count to use the command default. Add `-c` or `--clipboard` to any output command
 (`recent`, `latest`, `show`, `bulk`, or `health`) to also copy its exact output

@@ -55,8 +55,10 @@ export function readFitActivity(bytes: Uint8Array): { splits: GarminSplits; deta
   let lastDistance = 0;
   let startTime = timer.find((event) => event.running)?.time;
   const rows: GarminMetricRow[] = [];
+  const heartRateAt = new Map<number, number>();
   for (const record of messages.recordMesgs ?? []) {
     const time = record.timestamp instanceof Date ? +record.timestamp : NaN;
+    if (Number.isFinite(time) && record.heartRate) heartRateAt.set(time, record.heartRate);
     if (!Number.isFinite(time) || time < lastTime ||
         record.distance === undefined || !Number.isFinite(record.distance) ||
         record.distance < lastDistance) continue;
@@ -84,12 +86,23 @@ export function readFitActivity(bytes: Uint8Array): { splits: GarminSplits; deta
     ] });
   }
 
+  function recoveryChange(start: unknown, end: unknown) {
+    if (!(start instanceof Date && end instanceof Date && end > start)) return undefined;
+    const before = heartRateAt.get(+start);
+    const after = heartRateAt.get(+end);
+    return before && after ? after - before : undefined;
+  }
+
   return {
     splits: { lapDTOs: (messages.lapMesgs ?? []).map((lap) => ({
       distance: lap.totalDistance,
       duration: lap.totalTimerTime ?? lap.totalElapsedTime,
       intensityType: lap.intensity,
       averageHeartRate: lap.avgHeartRate,
+      maxHeartRate: lap.maxHeartRate,
+      recoveryHeartRateChange: lap.intensity === "recovery" || lap.intensity === "rest"
+        ? recoveryChange(lap.startTime, lap.timestamp)
+        : undefined,
       averagePower: lap.avgPower,
       averageRunCadence: runningCadence(lap.avgRunningCadence ?? lap.avgCadence, lap.avgFractionalCadence),
       elevationGain: lap.totalAscent,

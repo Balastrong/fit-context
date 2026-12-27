@@ -131,7 +131,8 @@ test("fetches and normalizes daily heart rate, HRV, and sleep data", async () =>
 
 test("validates health ranges before making requests", async () => {
   const source = new GarminSource("unused-key");
-  await assert.rejects(() => source.dailyHealth(0), /between 1 and 90/);
+  await assert.rejects(() => source.dailyHealth(0), /between 1 and 366/);
+  await assert.rejects(() => source.dailyHealth(367), /between 1 and 366/);
   await assert.rejects(
     () => source.dailyHealth(7, "2026-02-30"),
     /YYYY-MM-DD/,

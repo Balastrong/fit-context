@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { MAX_HEALTH_DAYS } from "fit-context";
 import {
   HeartPulse,
   Layers,
@@ -57,7 +58,7 @@ export function RunActionsCard({
                 fetching ||
                 !Number.isInteger(Number(healthDays)) ||
                 Number(healthDays) < 1 ||
-                Number(healthDays) > 90
+                Number(healthDays) > MAX_HEALTH_DAYS
               }
               className="flex-1"
               icon={<HeartPulse className="size-4 text-primary" />}

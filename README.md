@@ -21,7 +21,9 @@ It does not call an AI service or assess the quality of a run.
 - Optional FIT laps and kilometre splits in web bulk exports, with pace and average heart rate per segment where recorded. This adds one download per run; without the option, only summaries are fetched.
 - Daily heart-rate, HRV, and sleep summaries for up to 90 days
 - Markdown and JSON output from the CLI
-- Recorded laps and kilometre splits from original FIT files when available
+- Kilometre splits, workout lap times, peak and recovery heart rates, and a
+  comparison of both distance halves (pace, heart rate, power and power/HR
+  decoupling) from the same FIT file when available
 - Reusable TypeScript types, formatters, and source interface
 - No Garmin requests in the test suite
 

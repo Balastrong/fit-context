@@ -6,6 +6,7 @@ export function toMarkdown(report: RunReport): string {
     "# Fitness context",
     "",
     `- Run: ${run.name ?? "Run"} (${run.start ?? "unknown date"})`,
+    ...(run.sport ? [`- Sport: ${run.sport.replaceAll("_", " ")}`] : []),
     `- Distance: ${display(run.distanceKm)} km`,
     `- Time: ${run.movingTime ?? "n/a"} moving, ${run.elapsedTime ?? "n/a"} elapsed`,
     `- Average pace: ${run.averagePacePerKm ?? "n/a"}/km`,
@@ -96,6 +97,20 @@ export function toMarkdown(report: RunReport): string {
     ).join("; ")}`);
   }
 
+  if (report.pacing) {
+    const { firstHalf, secondHalf, powerHrDecouplingPercent } = report.pacing;
+    lines.push("", "## Pacing by distance", "");
+    for (const [label, half] of [["First", firstHalf], ["Second", secondHalf]] as const) {
+      const bits = [`${half.pacePerKm}/km`];
+      if (half.averageHeartRateBpm !== undefined) bits.push(`${half.averageHeartRateBpm} bpm`);
+      if (half.averagePowerW !== undefined) bits.push(`${half.averagePowerW} W`);
+      lines.push(`- ${label} half: ${bits.join(", ")}`);
+    }
+    if (powerHrDecouplingPercent !== undefined) {
+      lines.push(`- Power/HR decoupling: ${powerHrDecouplingPercent}% (interpret only for steady efforts)`);
+    }
+  }
+
   if (report.splitsPerKm?.length) {
     lines.push(
       "",
@@ -116,12 +131,12 @@ export function toMarkdown(report: RunReport): string {
       "",
       "## Workout splits",
       "",
-      "| lap | type | distance | pace | GAP | avg HR | avg power | cadence | elevation |",
-      "|---:|:---:|---:|:---:|:---:|---:|---:|---:|:---:|",
+      "| lap | type | distance | pace | time | GAP | avg HR | max HR | recovery HR Δ | avg power | cadence | elevation |",
+      "|---:|:---:|---:|:---:|:---:|:---:|---:|---:|---:|---:|---:|:---:|",
     );
     for (const lap of report.recordedLaps) {
       lines.push(
-        `| ${lap.lap} | ${lap.type ?? "—"} | ${display(lap.distanceKm)} km | ${lap.pacePerKm ?? "—"} | ${lap.gradeAdjustedPacePerKm ?? "—"} | ${unit(lap.averageHeartRateBpm, "bpm")} | ${unit(lap.averagePowerW, "W")} | ${unit(lap.averageCadenceSpm, "spm")} | ${lapElevation(lap.elevationGainM, lap.elevationLossM)} |`,
+        `| ${lap.lap} | ${lap.type ?? "—"} | ${display(lap.distanceKm)} km | ${lap.pacePerKm ?? "—"} | ${lap.time ?? "—"} | ${lap.gradeAdjustedPacePerKm ?? "—"} | ${unit(lap.averageHeartRateBpm, "bpm")} | ${unit(lap.maxHeartRateBpm, "bpm")} | ${signedUnit(lap.recoveryHeartRateChangeBpm, "bpm")} | ${unit(lap.averagePowerW, "W")} | ${unit(lap.averageCadenceSpm, "spm")} | ${lapElevation(lap.elevationGainM, lap.elevationLossM)} |`,
       );
     }
   }

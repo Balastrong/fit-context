@@ -6,6 +6,19 @@ export class GarminApiError extends Error {}
 
 type Token = { value: string; expiresAt: number };
 
+function retryDelay(response: Response, retry: number): number {
+  const retryAfter = response.headers.get("retry-after");
+  const seconds = retryAfter === null ? undefined : Number(retryAfter);
+  if (Number.isFinite(seconds) && seconds !== undefined && seconds >= 0) {
+    return Math.min(seconds * 1000, 30_000);
+  }
+  return Math.min(1000 * 2 ** retry, 30_000);
+}
+
+function delay(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
 export class GarminApiClient {
   #token?: Token;
   #exchange?: Promise<Token>;
@@ -57,6 +70,11 @@ export class GarminApiClient {
     if (response.status === 401) {
       await response.body?.cancel();
       if (this.#token === token) this.#token = undefined;
+      response = await send(await this.#getToken());
+    }
+    for (let retry = 0; response.status === 429 && retry < 3; retry++) {
+      await response.body?.cancel();
+      await delay(retryDelay(response, retry));
       response = await send(await this.#getToken());
     }
     if (optional && (response.status === 404 || response.status === 204)) {

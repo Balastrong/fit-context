@@ -5,6 +5,7 @@ import { Command } from "commander";
 import { readFileSync } from "node:fs";
 import {
   GarminSource,
+  MAX_HEALTH_DAYS,
   getMostRecentRun,
   toBulkText,
   toHealthMarkdown,
@@ -151,7 +152,7 @@ function parsePositiveInteger(value: string): number {
 
 function parseHealthDays(value: string): number {
   const result = parsePositiveInteger(value);
-  if (result > 90) throw new Error("Health days must be at most 90");
+  if (result > MAX_HEALTH_DAYS) throw new Error(`Health days must be at most ${MAX_HEALTH_DAYS}`);
   return result;
 }
 

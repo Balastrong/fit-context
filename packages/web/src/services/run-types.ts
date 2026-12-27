@@ -1,4 +1,4 @@
-import type { DailyHealth, RunReference, RunReport } from "fit-context";
+import { MAX_HEALTH_DAYS, type DailyHealth, type RunReference, type RunReport } from "fit-context";
 
 export const DEFAULT_BULK_COUNT = 50;
 export const MAX_BULK_COUNT = 200;
@@ -63,7 +63,7 @@ export function searchToSelection(search: RunSearch): Selection | null {
         days:
           Number.isInteger(search.days) &&
           (search.days ?? 0) >= 1 &&
-          (search.days ?? 0) <= 90
+          (search.days ?? 0) <= MAX_HEALTH_DAYS
             ? search.days!
             : 7,
       };

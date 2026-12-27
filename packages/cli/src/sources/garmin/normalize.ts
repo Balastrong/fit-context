@@ -66,13 +66,18 @@ export function normalizeGarminRun(
       estimatedSweatLossMl: rounded(activity.waterEstimated, 0),
     }),
     environment: normalizeEnvironment(activity, weather),
-    heartRateZones: normalizeHeartRateZones(rawHeartRateZones),
+    heartRateZones: normalizeHeartRateZones(rawHeartRateZones ?? [1, 2, 3, 4, 5].map((zoneNumber) => ({
+      zoneNumber,
+      secsInZone: rounded(activity[`hrTimeInZone_${zoneNumber}`], 0),
+    })).filter(({ secsInZone }) => secsInZone !== undefined && secsInZone >= 0)),
     source: {
       id: "garmin",
       activityId: String(activity.activityId ?? "unknown"),
     },
   };
 
+  const pacing = compareHalves(details);
+  if (pacing) report.pacing = pacing;
   if (splitsPerKm.length) report.splitsPerKm = splitsPerKm;
   if (recordedLaps.length && (!splitsPerKm.length || recordedLapsAreDistinct(recordedLaps))) {
     report.recordedLaps = recordedLaps;
@@ -95,13 +100,84 @@ function flattenActivity(activity: GarminActivity): GarminObject {
   return result;
 }
 
-function chartKilometreSplits(details: GarminDetails): RunSplit[] {
-  const rows = details.activityDetailMetrics ?? [];
-  const indices = new Map(
+function metricIndices(details: GarminDetails) {
+  return new Map(
     (details.metricDescriptors ?? [])
       .filter((item) => item.key !== undefined && item.metricsIndex !== undefined)
       .map((item) => [item.key as string, item.metricsIndex as number]),
   );
+}
+
+function interpolate(previous: GarminMetricRow, row: GarminMetricRow, portion: number) {
+  return {
+    metrics: row.metrics?.map((value, index) => {
+      const before = previous.metrics?.[index];
+      return value == null || before == null ? null : before + (value - before) * portion;
+    }),
+  };
+}
+
+function compareHalves(details: GarminDetails): RunReport["pacing"] {
+  const rows = details.activityDetailMetrics ?? [];
+  if (rows.length < 3) return;
+  const indices = metricIndices(details);
+  const distance = (row: GarminMetricRow) => metric(row, "sumDistance", indices) ?? NaN;
+  const time = (row: GarminMetricRow) => metric(row, "sumMovingDuration", indices) ?? NaN;
+  const metres = (distance(rows.at(-1)!) - distance(rows[0]!)) / 2;
+  if (!(metres > 0)) return;
+  const midpoint = distance(rows[0]!) + metres;
+  const i = rows.findIndex((row) => distance(row) >= midpoint);
+  if (i < 1) return;
+  const previous = distance(rows[i - 1]!);
+  const atBoundary = distance(rows[i]!) === midpoint;
+  const middle = atBoundary ? rows[i]! : interpolate(
+    rows[i - 1]!, rows[i]!, (midpoint - previous) / (distance(rows[i]!) - previous),
+  );
+
+  function half(samples: GarminMetricRow[]) {
+    const seconds = time(samples.at(-1)!) - time(samples[0]!);
+    if (!(seconds > 0)) return;
+    function weightedMean(key: string) {
+      let total = 0;
+      for (let j = 1; j < samples.length; j++) {
+        const a = samples[j - 1]!;
+        const b = samples[j]!;
+        const dt = time(b) - time(a);
+        if (!dt) continue;
+        const left = metric(a, key, indices);
+        const right = metric(b, key, indices);
+        if (left === undefined || right === undefined) return;
+        total += dt * (left + right) / 2;
+      }
+      return total / seconds;
+    }
+    const hr = weightedMean("directHeartRate");
+    const power = weightedMean("directPower");
+    return {
+      summary: compact({
+        pacePerKm: pace(seconds, metres)!,
+        averageHeartRateBpm: rounded(hr, 0),
+        averagePowerW: rounded(power, 0),
+      }),
+      efficiency: hr && power ? power / hr : undefined,
+    };
+  }
+
+  const first = half([...rows.slice(0, i), middle]);
+  const second = half([middle, ...rows.slice(atBoundary ? i + 1 : i)]);
+  if (!first || !second) return;
+  return compact({
+    firstHalf: first.summary,
+    secondHalf: second.summary,
+    powerHrDecouplingPercent: first.efficiency && second.efficiency
+      ? roundNumber((1 - second.efficiency / first.efficiency) * 100, 1)
+      : undefined,
+  });
+}
+
+function chartKilometreSplits(details: GarminDetails): RunSplit[] {
+  const rows = details.activityDetailMetrics ?? [];
+  const indices = metricIndices(details);
   if (!rows.length || !indices.has("sumDistance") || !indices.has("sumMovingDuration")) return [];
 
   const firstDistance = metric(rows[0], "sumDistance", indices) ?? 0;
@@ -118,12 +194,7 @@ function chartKilometreSplits(details: GarminDetails): RunSplit[] {
       const previous = segment.at(-1)!;
       const previousPoint = metric(previous, "sumDistance", indices) ?? previousDistance;
       const portion = (boundary - previousPoint) / (distance - previousPoint);
-      const point = boundary === distance ? row : {
-        metrics: row.metrics?.map((value, index) => {
-          const before = previous.metrics?.[index];
-          return value == null || before == null ? null : before + (value - before) * portion;
-        }),
-      };
+      const point = boundary === distance ? row : interpolate(previous, row, portion);
       segment.push(point);
       result.push(chartSegment(boundary / 1000, segment, 0, segment.length - 1, indices));
       segment = [point];
@@ -223,6 +294,8 @@ function normalizeLap(lap: GarminObject, index: number): RunLap {
     time: duration(seconds),
     pacePerKm: pace(seconds, distanceM),
     averageHeartRateBpm: rounded(first(lap, "averageHR", "averageHeartRate"), 0),
+    maxHeartRateBpm: rounded(first(lap, "maxHR", "maxHeartRate"), 0),
+    recoveryHeartRateChangeBpm: rounded(lap.recoveryHeartRateChange, 0),
     averagePowerW: rounded(lap.averagePower, 0),
     averageCadenceSpm: rounded(lap.averageRunCadence, 0),
     gradeAdjustedPacePerKm: speedToPace(lap.avgGradeAdjustedSpeed),

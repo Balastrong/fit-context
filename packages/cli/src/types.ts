@@ -90,12 +90,23 @@ export interface RunReport {
     temperatureSource?: "weather" | "activity";
   };
   heartRateZones?: HeartRateZone[];
+  pacing?: {
+    firstHalf: RunHalf;
+    secondHalf: RunHalf;
+    powerHrDecouplingPercent?: number;
+  };
   splitsPerKm?: RunSplit[];
   recordedLaps?: RunLap[];
   source: {
     id: string;
     activityId: string;
   };
+}
+
+interface RunHalf {
+  pacePerKm: string;
+  averageHeartRateBpm?: number;
+  averagePowerW?: number;
 }
 
 export interface RunSplit {
@@ -115,6 +126,8 @@ export interface RunLap {
   time?: string;
   pacePerKm?: string;
   averageHeartRateBpm?: number;
+  maxHeartRateBpm?: number;
+  recoveryHeartRateChangeBpm?: number;
   averagePowerW?: number;
   averageCadenceSpm?: number;
   gradeAdjustedPacePerKm?: string;

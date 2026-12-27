@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { App } from "../App.tsx";
 import { DEFAULT_BULK_COUNT, MAX_BULK_COUNT, type RunSearch } from "../services/run-types.ts";
+import { MAX_HEALTH_DAYS } from "fit-context";
 
 const VIEWS = ["recent", "latest", "bulk", "health", "report"] as const;
 
@@ -38,7 +39,7 @@ export const Route = createFileRoute("/")({
       const days = Number(search.days ?? 7);
       return {
         view,
-        days: Number.isInteger(days) && days >= 1 && days <= 90 ? days : 7,
+        days: Number.isInteger(days) && days >= 1 && days <= MAX_HEALTH_DAYS ? days : 7,
       };
     }
     return { view };

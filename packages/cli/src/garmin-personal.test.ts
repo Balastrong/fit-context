@@ -4,6 +4,7 @@ import test from "node:test";
 import { Encoder, Profile } from "@garmin/fitsdk";
 import { zipSync } from "fflate";
 
+import { toMarkdown } from "./format.ts";
 import { GarminSource } from "./sources/garmin/garmin-source.ts";
 
 const apiHost = "https://personal.connectapi.garmin.com";
@@ -37,6 +38,25 @@ test("exchanges the key once per token and retries concurrent 401 responses with
   assert.equal(exchanges, 2);
 });
 
+test("retries rate-limited Garmin requests", async (t) => {
+  let requests = 0;
+  t.mock.method(globalThis, "fetch", async (input: string) => {
+    const { pathname } = new URL(input);
+    if (pathname === tokenPath) return new Response(jwt("token"));
+    requests++;
+    if (requests === 1) {
+      return new Response(null, {
+        status: 429,
+        headers: { "Retry-After": "0" },
+      });
+    }
+    return Response.json([]);
+  });
+
+  await new GarminSource("test-key").recentRuns(1);
+  assert.equal(requests, 2);
+});
+
 test("reports a missing API key without making requests", async (t) => {
   const fetch = t.mock.method(globalThis, "fetch");
   await assert.rejects(() => new GarminSource("").recentRuns(1), /GARMIN_PERSONAL_API_KEY/);
@@ -54,7 +74,8 @@ test("downloads the original FIT and derives workout laps and kilometre splits e
   encoder.writeMesg({ mesgNum: mesg.EVENT, timestamp: time(330), event: "timer", eventType: "start" });
   encoder.writeMesg({ mesgNum: mesg.RECORD, timestamp: time(390), distance: 1100, heartRate: 140 });
   encoder.writeMesg({ mesgNum: mesg.LAP, totalDistance: 900, totalTimerTime: 270, intensity: "active", avgCadence: 86 });
-  encoder.writeMesg({ mesgNum: mesg.LAP, totalDistance: 200, totalTimerTime: 60, intensity: "recovery" });
+  encoder.writeMesg({ mesgNum: mesg.RECORD, timestamp: time(330), heartRate: 165 });
+  encoder.writeMesg({ mesgNum: mesg.LAP, startTime: time(330), timestamp: time(390), maxHeartRate: 165, totalDistance: 200, totalTimerTime: 60, intensity: "recovery" });
   const archive = zipSync({ "activity.fit": encoder.close() });
 
   const paths: string[] = [];
@@ -63,7 +84,7 @@ test("downloads the original FIT and derives workout laps and kilometre splits e
     paths.push(pathname);
     if (pathname === tokenPath) return new Response(jwt("token"));
     if (pathname === "/activity-service/activity/42") {
-      return Response.json({ activityId: 42, summaryDTO: { distance: 1100, duration: 330 } });
+      return Response.json({ activityId: 42, activityTypeDTO: { typeKey: "trail_running" }, summaryDTO: { distance: 1100, duration: 330, hrTimeInZone_2: 301.2 } });
     }
     assert.equal(pathname, "/download-service/files/activity/42");
     assert.match(new Headers(init?.headers).get("accept") ?? "", /application\/zip/);
@@ -79,8 +100,14 @@ test("downloads the original FIT and derives workout laps and kilometre splits e
   ]);
   assert.deepEqual(report.recordedLaps, [
     { lap: 1, type: "active", distanceKm: 0.9, time: "4:30", pacePerKm: "5:00", averageCadenceSpm: 172 },
-    { lap: 2, type: "recovery", distanceKm: 0.2, time: "1:00", pacePerKm: "5:00" },
+    { lap: 2, type: "recovery", distanceKm: 0.2, time: "1:00", pacePerKm: "5:00", maxHeartRateBpm: 165, recoveryHeartRateChangeBpm: -25 },
   ]);
+  const markdown = toMarkdown(report);
+  assert.match(markdown, /Sport: trail running/);
+  assert.match(markdown, /HR zones: Z2 5:01/);
+  assert.match(markdown, /Second half: 5:00\/km, 140 bpm/);
+  assert.doesNotMatch(markdown, /decoupling/);
+  assert.match(markdown, /recovery \| 0.2 km \| 5:00 \| 1:00 \| — \| — \| 165 bpm \| -25 bpm/);
 });
 
 test("bulk FIT mode exports pace and heart rate by kilometre without changing the fast path", async (t) => {
